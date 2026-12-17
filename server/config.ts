@@ -1,0 +1,133 @@
+// Oyun verileri ve denge sabitleri. Tum fiyat/guc degerleri burada tutulur.
+
+export type Category = "weapon" | "defense" | "building" | "tool" | "help";
+
+export interface ItemDef {
+  id: string;
+  name: string;
+  category: Category;
+  price: number;
+  durability: number;
+  // silah
+  power?: number;
+  pierce?: number; // savunmanin yuzde kaci yok sayilir
+  ignoreTrap?: boolean;
+  // savunma
+  defense?: number;
+  raidPenalty?: number; // soygun sansini dusurur
+  reflect?: number; // saldirgana geri hasar orani
+  // uretim binasi
+  income?: number;
+  // soygun ekipmani
+  lock?: number;
+  stealth?: number;
+  capacity?: number;
+  // yardim
+  heal?: number;
+  repair?: number;
+  give?: number;
+  desc: string;
+}
+
+export interface CropDef {
+  id: string;
+  name: string;
+  cost: number;
+  grow: number; // kac tur
+  value: number;
+  icon: string;
+}
+
+export interface HouseDef {
+  tier: number;
+  name: string;
+  maxHp: number;
+  defenseBonus: number;
+  income: number;
+  upCost: number;
+  icon: string;
+}
+
+export const START_MONEY = 50;
+export const MAX_DEFENSES = 5;
+export const MAX_BUILDINGS = 3;
+export const MAX_PLOTS = 8; // en fazla tarla sayisi
+export const PLOT_PRICE = 25; // marketten tarla fiyati (altin)
+export const MIN_HP = 0; // yuva cani 0'a duser ve oyuncu oyun disi kalir
+export const REGEN_RATE = 0.07; // her tur maks. canin %7'si kadar yenilenir
+export const BASE_INCOME = 25; // her tur basinda eklenen temel altin
+export const HP_UPGRADE_COST = 200; // altinla yuva cani yukseltme fiyati
+export const HP_UPGRADE_AMOUNT = 10; // her yukseltmede eklenen can
+export const HP_UPGRADE_EVERY = 2; // kac turda bir yapilabilir
+export const PROTECTED_TURNS = 2; // ilk turlerde saldiri/soygun korumasi
+export const MAX_RAID_TOOLS = 3;
+export const RAID_SUCCESS_MIN = 0.2;
+export const RAID_SUCCESS_MAX = 0.9;
+
+export const CROPS: CropDef[] = [
+  { id: "bugday", name: "Buğday", cost: 12, grow: 1, value: 20, icon: "🌾" },
+  { id: "misir", name: "Mısır", cost: 28, grow: 1, value: 52, icon: "🌽" },
+  { id: "patates", name: "Patates", cost: 48, grow: 1, value: 86, icon: "🥔" },
+  { id: "havuc", name: "Havuç", cost: 74, grow: 1, value: 145, icon: "🥕" },
+  { id: "safran", name: "Safran (Özel)", cost: 150, grow: 1, value: 320, icon: "🌸" },
+];
+
+export const HOUSES: HouseDef[] = [
+  { tier: 1, name: "Küçük Kulübe", maxHp: 100, defenseBonus: 0, income: 0, upCost: 180, icon: "🏚️" },
+  { tier: 2, name: "Ahşap Ev", maxHp: 150, defenseBonus: 3, income: 4, upCost: 420, icon: "🏠" },
+  { tier: 3, name: "Taş Ev", maxHp: 210, defenseBonus: 7, income: 8, upCost: 820, icon: "🏡" },
+  { tier: 4, name: "Betonarme Ev", maxHp: 285, defenseBonus: 11, income: 12, upCost: 1500, icon: "🏘️" },
+  { tier: 5, name: "Büyük Malikâne", maxHp: 370, defenseBonus: 16, income: 17, upCost: 2400, icon: "🏰" },
+  { tier: 6, name: "Kale", maxHp: 470, defenseBonus: 22, income: 23, upCost: 0, icon: "🏯" },
+];
+
+export const ITEMS: ItemDef[] = [
+  // --- SALDIRI EKIPMANLARI ---
+  { id: "tahta_kilic", name: "Tahta Kılıç", category: "weapon", price: 40, durability: 8, power: 8, desc: "Ucuz ve hafif. Yeni oyuncu silahı." },
+  { id: "demir_kilic", name: "Demir Kılıç", category: "weapon", price: 110, durability: 7, power: 15, desc: "Dengeli güç ve dayanıklılık." },
+  { id: "celik_kilic", name: "Çelik Kılıç", category: "weapon", price: 250, durability: 6, power: 24, desc: "Güçlü, orta maliyet." },
+  { id: "mizrak", name: "Mızrak", category: "weapon", price: 170, durability: 5, power: 19, pierce: 0.3, desc: "Savunmanın %30'unu yok sayar." },
+  { id: "yay", name: "Yay ve Ok", category: "weapon", price: 230, durability: 5, power: 22, pierce: 0.2, ignoreTrap: true, desc: "Tuzakları atlar, savunmayı kısmen aşar." },
+  { id: "tabanca", name: "Tabanca", category: "weapon", price: 360, durability: 4, power: 31, desc: "Yüksek hasar, kısa ömür." },
+  { id: "tufek", name: "Tüfek", category: "weapon", price: 540, durability: 3, power: 43, desc: "Ağır vurucu güç." },
+  { id: "agir_top", name: "Ağır Saldırı Topu", category: "weapon", price: 820, durability: 2, power: 62, pierce: 0.15, desc: "En yüksek hasar, en pahalı." },
+
+  // --- SAVUNMA SISTEMLERI ---
+  { id: "ahsap_cit", name: "Ahşap Çit", category: "defense", price: 50, durability: 40, defense: 6, desc: "Ucuz ilk savunma." },
+  { id: "tahta_duvar", name: "Tahta Duvar", category: "defense", price: 100, durability: 70, defense: 12, desc: "Temel duvar." },
+  { id: "metal_tel", name: "Metal Tel", category: "defense", price: 170, durability: 60, defense: 15, raidPenalty: 10, desc: "Soygunu zorlaştırır." },
+  { id: "tas_duvar", name: "Taş Duvar", category: "defense", price: 230, durability: 120, defense: 22, desc: "Sağlam taş savunma." },
+  { id: "demir_kapi", name: "Demir Kapı", category: "defense", price: 330, durability: 150, defense: 28, raidPenalty: 8, desc: "Kapıyı kırmak zordur." },
+  { id: "beton_duvar", name: "Beton Duvar", category: "defense", price: 420, durability: 190, defense: 36, desc: "Yüksek koruma puanı." },
+  { id: "kule", name: "Savunma Kulesi", category: "defense", price: 520, durability: 200, defense: 44, reflect: 0.15, desc: "Saldırgana hasar yansıtır." },
+  { id: "guclu_kapi", name: "Güçlendirilmiş Kapı", category: "defense", price: 620, durability: 240, defense: 50, raidPenalty: 14, desc: "En iyi kapı savunması." },
+  { id: "tuzak", name: "Tuzak", category: "defense", price: 190, durability: 40, defense: 16, raidPenalty: 8, desc: "Soyguncuyu yakalar." },
+
+  // --- URETIM BINALARI ---
+  { id: "degirmen", name: "Değirmen", category: "building", price: 240, durability: 0, income: 22, desc: "Her tur +22 altın." },
+  { id: "firin", name: "Fırın", category: "building", price: 420, durability: 0, income: 40, desc: "Her tur +40 altın." },
+  { id: "ahir", name: "Ahır", category: "building", price: 620, durability: 0, income: 58, desc: "Her tur +58 altın." },
+
+  // --- SOYGUN EKIPMANLARI ---
+  { id: "maymuncuk", name: "Maymuncuk", category: "tool", price: 90, durability: 5, lock: 14, desc: "Kilit açma şansı +14." },
+  { id: "tel_makasi", name: "Tel Kesme Makası", category: "tool", price: 130, durability: 5, lock: 12, desc: "Çit ve telleri aşar (+12)." },
+  { id: "kocbasi", name: "Kapı Koçbaşı", category: "tool", price: 230, durability: 4, lock: 20, desc: "Güçlü kapıları kırar (+20)." },
+  { id: "kilit_seti", name: "Kilit Açma Seti", category: "tool", price: 310, durability: 4, lock: 24, desc: "Profesyonel kilit seti (+24)." },
+  { id: "gizlilik", name: "Gizlilik Pelerini", category: "tool", price: 270, durability: 3, stealth: 12, desc: "Tuzakları ve kuleleri atlar (+12)." },
+  { id: "canta_1", name: "Soygun Çantası", category: "tool", price: 80, durability: 6, capacity: 120, desc: "Soygunda 120 altın taşır." },
+  { id: "canta_2", name: "Geniş Hacimli Çanta", category: "tool", price: 190, durability: 5, capacity: 300, desc: "Soygunda 300 altın taşır." },
+  { id: "canta_3", name: "Profesyonel Soygun Çantası", category: "tool", price: 400, durability: 4, capacity: 600, desc: "Soygunda 600 altın taşır." },
+
+  // --- YARDIM EKIPMANLARI ---
+  { id: "sifa_asasi", name: "Şifa Asası", category: "help", price: 120, durability: 3, heal: 35, desc: "Arkadaşının yuva canını +35 yapar." },
+  { id: "can_iksiri", name: "Can İksiri", category: "help", price: 210, durability: 2, heal: 65, desc: "Yuva canını +65 yapar." },
+  { id: "tamir_kit", name: "Tamir Kiti", category: "help", price: 100, durability: 3, repair: 70, desc: "Hasar almış savunmayı +70 onarır." },
+  { id: "kaynak_yardimi", name: "Kaynak Yardımı", category: "help", price: 100, durability: 1, give: 130, desc: "Arkadaşına 130 altın gönderir." },
+];
+
+export const ITEM_MAP: Record<string, ItemDef> = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
+export const CROP_MAP: Record<string, CropDef> = Object.fromEntries(CROPS.map((c) => [c.id, c]));
+
+export function house(tier: number): HouseDef {
+  return HOUSES[Math.min(Math.max(tier, 1), HOUSES.length) - 1];
+}

@@ -1,0 +1,14 @@
+{
+  "name": "yuva-savasi",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mobil, cok oyunculu, tur tabanli yuva strateji oyunu",
+  "scripts": {
+    "start": "bun run server/index.ts",
+    "dev": "bun run --watch server/index.ts"
+  },
+  "devDependencies": {
+    "bun-types": "^1.1.0",
+    "sharp": "^0.35.6"
+  }
+}

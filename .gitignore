@@ -1,0 +1,7 @@
+node_modules/
+.freebuff/
+.cloud-attachments/
+Ekran Alıntısı.PNG
+*.log
+dist/
+tmp/
