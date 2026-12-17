@@ -454,7 +454,7 @@ function svgBuilding(cx, by, id) {
 function svgFields(y) {
   const cx = 224, by = 650, w = 132;
   const h = (w * SPR.field[1]) / SPR.field[0];
-  const ready = y.plots.filter((p) => S.turn >= p.readyTurn).length;
+  const ready = y.plots.filter((p) => p && S.turn >= p.readyTurn).length;
   let s = spr("field", w, cx, by);
   if (ready) {
     s += `<circle cx="${cx + w / 2 - 16}" cy="${by - h + 20}" r="12" fill="#ffcf3f" stroke="#a8761c" stroke-width="2"/><text x="${cx + w / 2 - 16}" y="${by - h + 25}" font-size="14" font-weight="800" fill="#4a2f08" text-anchor="middle">${ready}</text>`;
