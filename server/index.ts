@@ -99,8 +99,9 @@ function sendById(id: string, obj: unknown) {
 
 const server = Bun.serve<SocketData>({
   port: PORT,
-  // Yerel test icin 127.0.0.1. Arkadaslarla internet uzerinden oynamak icin HOST=0.0.0.0 ver.
-  hostname: process.env.HOST ?? "127.0.0.1",
+  // Yerel test icin 127.0.0.1. Arkadaslarla internet uzerinden oynamak veya
+  // Render gibi bir platformda calismak icin 0.0.0.0 kullan.
+  hostname: process.env.HOST ?? (process.env.PORT ? "0.0.0.0" : "127.0.0.1"),
   fetch(req, srv) {
     const url = new URL(req.url);
     if (url.pathname === "/ws") {
