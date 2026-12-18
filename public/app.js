@@ -1092,10 +1092,11 @@ function tick() {
         ui.reveal = want;
         render();
       }
-      // Olaylar bittikten 3 saniye sonra sahne kapanir; oyuncu kaldigi sayfaya doner.
+      // Olaylar bittikten sonra 1. turda 4 saniye, diger turlarda 2 saniye beklenir; sonra kaldigi sayfaya doner.
       if (ui.reveal >= lines) {
+        const wait = S.turn === 1 ? 4000 : 2000;
         if (!ui.sceneDoneAt) ui.sceneDoneAt = Date.now();
-        else if (Date.now() - ui.sceneDoneAt >= 3000) {
+        else if (Date.now() - ui.sceneDoneAt >= wait) {
           ui.turnScene = false;
           render();
         }
