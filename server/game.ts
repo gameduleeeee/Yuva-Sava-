@@ -561,11 +561,12 @@ export class Room {
       const slot = p.inventory.find((i) => i.itemId === o.weaponId && i.durability > 0);
       if (!slot) continue;
       const w = ITEM_MAP[o.weaponId];
+      // Savunma, saldiri hasarini savunma degeri kadar azaltir; hasar 0'in altina inmez.
       const rawDef = this.defensePower(t);
       const pierce = w.pierce ?? 0;
-      const effDef = rawDef * (1 - pierce);
-      const power = (w.power ?? 0) * (0.9 + Math.random() * 0.25);
-      const damage = Math.max(4, Math.round(power - effDef * 0.75));
+      const effDef = Math.round(rawDef * (1 - pierce));
+      const power = Math.round(w.power ?? 0);
+      const damage = Math.max(0, power - effDef);
 
       // savunma yapilari hasar alir
       const structures = t.defenses.filter((d) => d.durability > 0);
@@ -584,18 +585,20 @@ export class Room {
 
       t.hp = Math.max(MIN_HP, t.hp - damage);
       p.stats.attacks++;
-      if (effDef >= power) t.stats.blocked++;
+      if (damage === 0) t.stats.blocked++;
       slot.durability -= 1;
       if (slot.durability <= 0) p.inventory = p.inventory.filter((i) => i !== slot);
 
       const reflect = t.defenses.reduce((s, d) => s + (ITEM_MAP[d.itemId]?.reflect ?? 0), 0);
-      if (reflect > 0 && !w.ignoreTrap) {
+      if (reflect > 0 && damage > 0 && !w.ignoreTrap) {
         const back = Math.max(1, Math.round(damage * reflect));
         p.hp = Math.max(MIN_HP, p.hp - back);
       }
       this.log.push({
         turn: this.turn,
-        text: `${p.name}, ${t.name} yuvasına saldırdı.`,
+        text: damage > 0
+          ? `${p.name}, ${t.name} yuvasına saldırdı (${damage} hasar).`
+          : `${p.name}, ${t.name} yuvasına saldırdı ama savunma tüm hasarı engelledi.`,
         kind: "kotu",
       });
     }
@@ -612,13 +615,12 @@ export class Room {
         .filter((x) => x.slot);
       if (owned.length === 0) continue;
       const defs = owned.map((x) => ITEM_MAP[x.id]);
-      // Sans yok: secilen ekipmanlarin yuzdeleri toplanir, savunma yuzde puan dusurur.
+      // Sans yok: secilen ekipmanlarin yuzdeleri toplanir; savunma soyguna etki etmez.
       const totalPct = defs.reduce((s, d) => s + (d.stealPct ?? 0), 0);
       const bag = defs.filter((d) => d.capacity).sort((a, b) => (b.capacity ?? 0) - (a.capacity ?? 0))[0];
       const capacity = bag?.capacity ?? Infinity;
-      const penalty = t.defenses.reduce((s, d) => s + (ITEM_MAP[d.itemId]?.raidPenalty ?? 0), 0);
-      const pct = Math.max(0, totalPct - penalty);
-      const amount = pct > 0 ? Math.min(Math.floor((t.money * pct) / 100), capacity, t.money) : 0;
+      const pct = totalPct;
+      const amount = Math.min(Math.floor((t.money * pct) / 100), capacity, t.money);
 
       for (const x of owned) {
         x.slot!.durability -= 1;
@@ -637,12 +639,6 @@ export class Room {
           turn: this.turn,
           text: `${p.name}, ${t.name} yuvasını soydu (+${amount} altın).`,
           kind: "kotu",
-        });
-      } else if (pct <= 0) {
-        this.log.push({
-          turn: this.turn,
-          text: `${p.name}, ${t.name} yuvasını soymaya çalıştı ama savunma engelledi.`,
-          kind: "bilgi",
         });
       } else {
         this.log.push({

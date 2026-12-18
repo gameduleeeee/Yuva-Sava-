@@ -13,8 +13,7 @@ export interface ItemDef {
   pierce?: number; // savunmanin yuzde kaci yok sayilir
   ignoreTrap?: boolean;
   // savunma
-  defense?: number;
-  raidPenalty?: number; // soygun oranini yuzde puan dusurur
+  defense?: number; // saldiri hasarini bu deger kadar azaltir
   reflect?: number; // saldirgana geri hasar orani
   // uretim binasi
   income?: number;
@@ -90,15 +89,15 @@ export const ITEMS: ItemDef[] = [
   { id: "agir_top", name: "Ağır Saldırı Topu", category: "weapon", price: 820, durability: 2, power: 62, pierce: 0.15, desc: "En yüksek hasar, en pahalı." },
 
   // --- SAVUNMA SISTEMLERI ---
-  { id: "ahsap_cit", name: "Ahşap Çit", category: "defense", price: 50, durability: 40, defense: 6, desc: "Ucuz ilk savunma." },
-  { id: "tahta_duvar", name: "Tahta Duvar", category: "defense", price: 100, durability: 70, defense: 12, desc: "Temel duvar." },
-  { id: "metal_tel", name: "Metal Tel", category: "defense", price: 170, durability: 60, defense: 15, raidPenalty: 10, desc: "Soygunu zorlaştırır." },
-  { id: "tas_duvar", name: "Taş Duvar", category: "defense", price: 230, durability: 120, defense: 22, desc: "Sağlam taş savunma." },
-  { id: "demir_kapi", name: "Demir Kapı", category: "defense", price: 330, durability: 150, defense: 28, raidPenalty: 8, desc: "Kapıyı kırmak zordur." },
-  { id: "beton_duvar", name: "Beton Duvar", category: "defense", price: 420, durability: 190, defense: 36, desc: "Yüksek koruma puanı." },
-  { id: "kule", name: "Savunma Kulesi", category: "defense", price: 520, durability: 200, defense: 44, reflect: 0.15, desc: "Saldırgana hasar yansıtır." },
-  { id: "guclu_kapi", name: "Güçlendirilmiş Kapı", category: "defense", price: 620, durability: 240, defense: 50, raidPenalty: 14, desc: "En iyi kapı savunması." },
-  { id: "tuzak", name: "Tuzak", category: "defense", price: 190, durability: 40, defense: 16, raidPenalty: 8, desc: "Soyguncuyu yakalar." },
+  { id: "ahsap_cit", name: "Ahşap Çit", category: "defense", price: 50, durability: 40, defense: 6, desc: "Saldırı hasarını 6 azaltır." },
+  { id: "tahta_duvar", name: "Tahta Duvar", category: "defense", price: 100, durability: 70, defense: 12, desc: "Saldırı hasarını 12 azaltır." },
+  { id: "metal_tel", name: "Metal Tel", category: "defense", price: 170, durability: 60, defense: 15, desc: "Saldırı hasarını 15 azaltır." },
+  { id: "tas_duvar", name: "Taş Duvar", category: "defense", price: 230, durability: 120, defense: 22, desc: "Saldırı hasarını 22 azaltır." },
+  { id: "demir_kapi", name: "Demir Kapı", category: "defense", price: 330, durability: 150, defense: 28, desc: "Saldırı hasarını 28 azaltır." },
+  { id: "beton_duvar", name: "Beton Duvar", category: "defense", price: 420, durability: 190, defense: 36, desc: "Saldırı hasarını 36 azaltır." },
+  { id: "kule", name: "Savunma Kulesi", category: "defense", price: 520, durability: 200, defense: 44, reflect: 0.15, desc: "Saldırı hasarını 44 azaltır; saldırgana hasar yansıtır." },
+  { id: "guclu_kapi", name: "Güçlendirilmiş Kapı", category: "defense", price: 620, durability: 240, defense: 50, desc: "Saldırı hasarını 50 azaltır." },
+  { id: "tuzak", name: "Tuzak", category: "defense", price: 190, durability: 40, defense: 16, desc: "Saldırı hasarını 16 azaltır." },
 
   // --- URETIM BINALARI ---
   { id: "degirmen", name: "Değirmen", category: "building", price: 240, durability: 0, income: 22, desc: "Her tur +22 altın." },

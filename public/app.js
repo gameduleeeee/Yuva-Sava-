@@ -696,7 +696,6 @@ function marketRow(it) {
   if (it.heal) stats.push(`+${it.heal} can`);
   if (it.repair) stats.push(`+${it.repair} onarım`);
   if (it.give) stats.push(`${it.give} altın`);
-  if (it.raidPenalty) stats.push(`soygun oranı -%${it.raidPenalty}`);
   const full = (it.category === "defense" && y.defenses.length >= S.limits.maxDefenses) ||
     (it.category === "building" && y.buildings.length >= S.limits.maxBuildings);
   return `<div class="mitem">
@@ -838,7 +837,7 @@ function modalRaid(t) {
   const chosen = ui.raidTools;
   return sheet(`${t.name} yuvasına soygun`, `
     ${already ? `<p class="tiny" style="color:var(--red)">Bu tur zaten bir emrin var; yeni emir için önce onu iptal et.</p>` : ""}
-    <p class="tiny">En fazla 3 ekipman seç. Hedefin altınının seçtiğin ekipmanların yüzdesi kadarını çalarsın. Hedefin savunması bu oranı düşürür. Soygun her zaman yapılır.</p>
+    <p class="tiny">En fazla 3 ekipman seç. Hedefin altınının seçtiğin ekipmanların yüzdesi kadarını çalarsın. Soygun her zaman yapılır.</p>
     ${tools.length === 0 ? `<p class="tiny">Soygun ekipmanın yok. Market → Soygun.</p>` : tools.map((i) => {
       const def = MARKET.items.find((d) => d.id === i.itemId);
       const on = chosen.includes(i.itemId);
