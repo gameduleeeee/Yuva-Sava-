@@ -383,7 +383,7 @@ function yuvaPanel(y) {
       <div class="row between"><b>🛡️ Savunma</b>${close}</div>
       <p class="tiny">güç ${y.defense} · ${y.defenses.length}/${S.limits.maxDefenses}</p>
       ${y.defenses.length === 0 ? `<p class="tiny">Savunma yapın yok. Marketten çit veya duvar kur.</p>` : `<div class="chips">
-        ${y.defenses.map((d) => `<span class="chip sm">${icon(d.itemId)} ${esc(d.def.name)} · ${d.durability}/${d.maxDurability}</span>`).join("")}
+        ${y.defenses.map((d) => `<span class="chip sm">${icon(d.itemId)} ${esc(d.def.name)}${d.maxDurability > 0 ? ` · ${d.durability}/${d.maxDurability}` : ""}</span>`).join("")}
       </div>`}
       <div class="spacer"></div>
       <button class="small full" data-act="goMarket" data-cat="defense">🛡️ Market → Savunma</button>

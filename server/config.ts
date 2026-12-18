@@ -104,10 +104,11 @@ export const ITEMS: ItemDef[] = [
   { id: "tuzak", name: "Tuzak", category: "defense", price: 190, durability: 40, defense: 16, desc: "Saldırı hasarını 16 azaltır." },
 
   // --- KASALAR (altin koruma) ---
-  { id: "ayakkabi_kutusu", name: "Ayakkabı Kutusu", category: "defense", price: 300, durability: 60, safe: 100, desc: "Soygunda 100 altınını korur." },
-  { id: "yastik_alti", name: "Yastık Altı", category: "defense", price: 500, durability: 90, safe: 200, desc: "Soygunda 200 altınını korur." },
-  { id: "celik_kasa", name: "Çelik Kasa", category: "defense", price: 800, durability: 140, safe: 400, desc: "Soygunda 400 altınını korur." },
-  { id: "gizli_bolme", name: "Gizli Bölme", category: "defense", price: 1200, durability: 200, safe: 650, desc: "Soygunda 650 altınını korur." },
+  // Kasalarin dayanikliligi yok; saldirida hasar almaz ve kirilmaz.
+  { id: "ayakkabi_kutusu", name: "Ayakkabı Kutusu", category: "defense", price: 300, durability: 0, safe: 100, desc: "Soygunda 100 altınını korur." },
+  { id: "yastik_alti", name: "Yastık Altı", category: "defense", price: 500, durability: 0, safe: 200, desc: "Soygunda 200 altınını korur." },
+  { id: "celik_kasa", name: "Çelik Kasa", category: "defense", price: 800, durability: 0, safe: 400, desc: "Soygunda 400 altınını korur." },
+  { id: "gizli_bolme", name: "Gizli Bölme", category: "defense", price: 1200, durability: 0, safe: 650, desc: "Soygunda 650 altınını korur." },
 
   // --- URETIM BINALARI ---
   { id: "degirmen", name: "Değirmen", category: "building", price: 240, durability: 0, income: 22, desc: "Her tur +22 altın." },

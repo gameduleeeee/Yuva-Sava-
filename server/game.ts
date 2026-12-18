@@ -565,7 +565,9 @@ export class Room {
           this.log.push({ turn: this.turn, text: `${p.name}, ${t.name} oyuncusuna yardım etti.`, kind: "iyi" });
         }
       } else if (item.repairPct) {
-        const damaged = t.defenses.filter((d) => d.durability < d.maxDurability).sort((a, b) => a.durability - b.durability)[0];
+        const damaged = t.defenses
+          .filter((d) => d.maxDurability > 0 && d.durability < d.maxDurability)
+          .sort((a, b) => a.durability - b.durability)[0];
         if (damaged) {
           const amount = Math.ceil(damaged.maxDurability * item.repairPct);
           damaged.durability = Math.min(damaged.maxDurability, damaged.durability + amount);
@@ -608,8 +610,8 @@ export class Room {
       const power = Math.round(w.power ?? 0);
       const damage = Math.max(0, power - effDef);
 
-      // savunma yapilari hasar alir
-      const structures = t.defenses.filter((d) => d.durability > 0);
+      // savunma yapilari hasar alir; kasalarin dayanikliligi yok, hasar almaz
+      const structures = t.defenses.filter((d) => d.maxDurability > 0 && d.durability > 0);
       if (structures.length > 0) {
         let toStructures = Math.round(damage * 0.35);
         let guard = 0;
@@ -620,8 +622,8 @@ export class Room {
           toStructures -= hit;
         }
       }
-      const broken = t.defenses.filter((d) => d.durability <= 0);
-      t.defenses = t.defenses.filter((d) => d.durability > 0);
+      const broken = t.defenses.filter((d) => d.maxDurability > 0 && d.durability <= 0);
+      t.defenses = t.defenses.filter((d) => d.maxDurability === 0 || d.durability > 0);
 
       t.hp = Math.max(MIN_HP, t.hp - damage);
       p.stats.attacks++;
