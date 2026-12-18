@@ -612,11 +612,9 @@ function tabTarla() {
     <div class="card">
       <div class="row between"><h3>Tarla</h3><span class="tiny">${y.plots.length}/${y.maxPlots} tarla</span></div>
       <p class="tiny">${eco ? "Bir tarlaya dokun: boşsa ekin seç, ekilmişse hasat et." : S.phase === "resolve" ? "Yuvan yıkıldı; tarla işlemi yapamazsın." : "Ekin ekme ve hasat tur sonu bekleme süresinde yapılır (Hazır'a basmadan önce)."}</p>
-      ${y.plots.length === 0 ? `<p class="tiny">Henüz tarlan yok. Marketten ${money(y.plotPrice)} altına tarla alabilirsin (en fazla ${y.maxPlots}).</p>
-        <div class="spacer"></div>
-        <button class="small primary full" data-act="goMarketPlot">🛒 Marketten tarla al</button>` : `<div class="plots" style="margin-top:6px">
-        ${y.plots.map((_, i) => plotCell(y, i)).join("")}
-      </div>`}
+      <div class="plots" style="margin-top:6px">${y.plots.map((_, i) => plotCell(y, i)).join("")}</div>
+      <div class="spacer"></div>
+      ${plotMarketRow()}
     </div>
     <p class="tiny center">Ekin ekildikten sonraki tur hasat edilebilir. Hasat edince ürünün satış değeri kadar altın kazanırsın.</p>`;
 }
@@ -654,14 +652,14 @@ async function loadMarket() {
 }
 
 function tabMarket() {
-  const cats = [["plot", "🌱 Tarla"], ["weapon", "⚔️ Saldırı"], ["defense", "🛡️ Savunma"], ["building", "🏭 Üretim"], ["tool", "🔧 Soygun"], ["help", "💚 Yardım"]];
+  const cats = [["weapon", "⚔️ Saldırı"], ["defense", "🛡️ Savunma"], ["building", "🏭 Üretim"], ["tool", "🔧 Soygun"], ["help", "💚 Yardım"]];
   const items = (MARKET?.items || []).filter((i) => i.category === ui.marketCat);
   return `
     <div class="cats">
       ${cats.map(([k, n]) => `<button class="${ui.marketCat === k ? "on" : ""}" data-act="mcat" data-cat="${k}">${n}</button>`).join("")}
     </div>
     ${S.phase !== "resolve" ? `<p class="tiny center">Alışveriş tur sonu bekleme süresinde yapılır (Hazır'a basmadan önce).</p>` : ""}
-    ${ui.marketCat === "plot" ? plotMarketRow() : !MARKET ? `<p class="tiny center">Market yükleniyor…</p>` : `<div class="mgrid">${items.map((it) => marketRow(it)).join("")}</div>`}`;
+    ${!MARKET ? `<p class="tiny center">Market yükleniyor…</p>` : `<div class="mgrid">${items.map((it) => marketRow(it)).join("")}</div>`}`;
 }
 
 function plotMarketRow() {
@@ -674,9 +672,9 @@ function plotMarketRow() {
   return `<div class="item">
     <div class="icon">🌱</div>
     <div class="grow">
-      <h4>Tarla</h4>
+      <h4>Tarla al</h4>
       <div class="tiny">Tarlan: ${count}/${max}</div>
-      <div class="tiny">Ekin ekmek için bir tarla aç. Her tarla ${price} altın, en fazla ${max} tarla olur.</div>
+      <div class="tiny">Her tarla ${price} altın, en fazla ${max} tarla olur.</div>
     </div>
     <div class="col">
       <span class="price">${money(price)} 💰</span>
@@ -962,7 +960,7 @@ document.addEventListener("click", (e) => {
     case "goMarketPlot":
       ui.sub = null;
       ui.tab = "market";
-      ui.marketCat = "plot";
+      ui.marketCat = "weapon";
       ensureMarket();
       render();
       break;
