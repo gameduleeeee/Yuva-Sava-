@@ -17,8 +17,6 @@ import {
   MIN_HP,
   PLOT_PRICE,
   PROTECTED_TURNS,
-  RAID_SUCCESS_MAX,
-  RAID_SUCCESS_MIN,
   REGEN_RATE,
   START_MONEY,
   house,
@@ -415,7 +413,7 @@ export class Room {
     }
     const tools = p.inventory.filter((i) => ITEM_MAP[i.itemId]?.category === "tool" && i.durability > 0);
     if (tools.length < 2 && p.money > 120 && Math.random() < 0.5) {
-      const opts = ITEMS.filter((i) => i.category === "tool" && i.price <= p.money - 100).sort((a, b) => (b.lock ?? b.capacity ?? 0) - (a.lock ?? a.capacity ?? 0));
+      const opts = ITEMS.filter((i) => i.category === "tool" && i.price <= p.money - 100).sort((a, b) => (b.stealPct ?? 0) - (a.stealPct ?? 0));
       if (opts.length) this.buy(p, this.randomOf(opts.slice(0, 3)).id);
     }
 
@@ -614,16 +612,13 @@ export class Room {
         .filter((x) => x.slot);
       if (owned.length === 0) continue;
       const defs = owned.map((x) => ITEM_MAP[x.id]);
-      const lock = defs.reduce((s, d) => s + (d.lock ?? 0), 0);
-      const stealth = defs.reduce((s, d) => s + (d.stealth ?? 0), 0);
+      // Sans yok: secilen ekipmanlarin yuzdeleri toplanir, savunma yuzde puan dusurur.
+      const totalPct = defs.reduce((s, d) => s + (d.stealPct ?? 0), 0);
       const bag = defs.filter((d) => d.capacity).sort((a, b) => (b.capacity ?? 0) - (a.capacity ?? 0))[0];
-      const capacity = bag?.capacity ?? 40;
-
-      const defPower = this.defensePower(t);
+      const capacity = bag?.capacity ?? Infinity;
       const penalty = t.defenses.reduce((s, d) => s + (ITEM_MAP[d.itemId]?.raidPenalty ?? 0), 0);
-      let chance = 0.55 + (lock + stealth - defPower) / 170 - penalty / 200;
-      chance = Math.min(RAID_SUCCESS_MAX, Math.max(RAID_SUCCESS_MIN, chance));
-      const success = Math.random() < chance;
+      const pct = Math.max(0, totalPct - penalty);
+      const amount = pct > 0 ? Math.min(Math.floor((t.money * pct) / 100), capacity, t.money) : 0;
 
       for (const x of owned) {
         x.slot!.durability -= 1;
@@ -631,24 +626,28 @@ export class Room {
       }
       p.stats.raids++;
 
-      if (success) {
-        const want = Math.floor(t.money * (0.1 + Math.random() * 0.18));
-        const amount = Math.min(capacity, want, t.money);
+      if (amount > 0) {
         t.money -= amount;
         p.money += amount;
         p.stats.stolen += amount;
         t.stats.lost += amount;
-        const dmg = Math.round(6 + lock * 0.2);
+        const dmg = Math.round(6 + totalPct * 0.2);
         t.hp = Math.max(MIN_HP, t.hp - dmg);
         this.log.push({
           turn: this.turn,
-          text: `${p.name}, ${t.name} yuvasını soydu.`,
+          text: `${p.name}, ${t.name} yuvasını soydu (+${amount} altın).`,
           kind: "kotu",
+        });
+      } else if (pct <= 0) {
+        this.log.push({
+          turn: this.turn,
+          text: `${p.name}, ${t.name} yuvasını soymaya çalıştı ama savunma engelledi.`,
+          kind: "bilgi",
         });
       } else {
         this.log.push({
           turn: this.turn,
-          text: `${p.name}, ${t.name} yuvasını soymaya çalıştı ama başaramadı.`,
+          text: `${p.name}, ${t.name} yuvasını soydu ama çalacak altın yoktu.`,
           kind: "bilgi",
         });
       }

@@ -691,13 +691,12 @@ function marketRow(it) {
   if (it.defense) stats.push(`koruma ${it.defense}`);
   if (it.durability) stats.push(`dayanıklılık ${it.durability}`);
   if (it.income) stats.push(`+${it.income}/tur`);
-  if (it.lock) stats.push(`kilit +${it.lock}`);
-  if (it.stealth) stats.push(`gizlilik +${it.stealth}`);
-  if (it.capacity) stats.push(`kapasite ${it.capacity}`);
+  if (it.stealPct) stats.push(`%${it.stealPct} çalar`);
+  if (it.capacity) stats.push(`en fazla ${it.capacity} altın`);
   if (it.heal) stats.push(`+${it.heal} can`);
   if (it.repair) stats.push(`+${it.repair} onarım`);
   if (it.give) stats.push(`${it.give} altın`);
-  if (it.raidPenalty) stats.push(`soygun -${it.raidPenalty}`);
+  if (it.raidPenalty) stats.push(`soygun oranı -%${it.raidPenalty}`);
   const full = (it.category === "defense" && y.defenses.length >= S.limits.maxDefenses) ||
     (it.category === "building" && y.buildings.length >= S.limits.maxBuildings);
   return `<div class="mitem">
@@ -839,11 +838,11 @@ function modalRaid(t) {
   const chosen = ui.raidTools;
   return sheet(`${t.name} yuvasına soygun`, `
     ${already ? `<p class="tiny" style="color:var(--red)">Bu tur zaten bir emrin var; yeni emir için önce onu iptal et.</p>` : ""}
-    <p class="tiny">En fazla 3 ekipman seç. Kilit araçları şansı artırır, çanta çalınacak miktarı belirler.</p>
+    <p class="tiny">En fazla 3 ekipman seç. Hedefin altınının seçtiğin ekipmanların yüzdesi kadarını çalarsın. Hedefin savunması bu oranı düşürür. Soygun her zaman yapılır.</p>
     ${tools.length === 0 ? `<p class="tiny">Soygun ekipmanın yok. Market → Soygun.</p>` : tools.map((i) => {
       const def = MARKET.items.find((d) => d.id === i.itemId);
       const on = chosen.includes(i.itemId);
-      const info = [def.lock ? `kilit +${def.lock}` : "", def.stealth ? `gizlilik +${def.stealth}` : "", def.capacity ? `kapasite ${def.capacity}` : ""].filter(Boolean).join(" · ");
+      const info = [def.stealPct ? `%${def.stealPct} çalar` : "", def.capacity ? `en fazla ${def.capacity} altın` : ""].filter(Boolean).join(" · ");
       return `<div class="pick ${on ? "on" : ""}" ${already ? "" : `data-act="pick-tool" data-id="${i.itemId}"`}>
         <span style="font-size:20px">${icon(i.itemId, "tool")}</span>
         <div class="grow"><h4>${esc(def.name)}</h4><div class="tiny">${info} · kalan ${i.durability}</div></div>

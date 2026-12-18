@@ -14,14 +14,13 @@ export interface ItemDef {
   ignoreTrap?: boolean;
   // savunma
   defense?: number;
-  raidPenalty?: number; // soygun sansini dusurur
+  raidPenalty?: number; // soygun oranini yuzde puan dusurur
   reflect?: number; // saldirgana geri hasar orani
   // uretim binasi
   income?: number;
   // soygun ekipmani
-  lock?: number;
-  stealth?: number;
-  capacity?: number;
+  stealPct?: number; // hedefin altininin yuzde kaci calinir
+  capacity?: number; // calinabilecek en fazla altin
   // yardim
   heal?: number;
   repair?: number;
@@ -61,8 +60,6 @@ export const HP_UPGRADE_AMOUNT = 10; // her yukseltmede eklenen can
 export const HP_UPGRADE_EVERY = 2; // kac turda bir yapilabilir
 export const PROTECTED_TURNS = 2; // ilk turlerde saldiri/soygun korumasi
 export const MAX_RAID_TOOLS = 3;
-export const RAID_SUCCESS_MIN = 0.2;
-export const RAID_SUCCESS_MAX = 0.9;
 
 export const CROPS: CropDef[] = [
   { id: "bugday", name: "Buğday", cost: 12, grow: 1, value: 20, icon: "🌾" },
@@ -109,14 +106,14 @@ export const ITEMS: ItemDef[] = [
   { id: "ahir", name: "Ahır", category: "building", price: 620, durability: 0, income: 58, desc: "Her tur +58 altın." },
 
   // --- SOYGUN EKIPMANLARI ---
-  { id: "maymuncuk", name: "Maymuncuk", category: "tool", price: 90, durability: 5, lock: 14, desc: "Kilit açma şansı +14." },
-  { id: "tel_makasi", name: "Tel Kesme Makası", category: "tool", price: 130, durability: 5, lock: 12, desc: "Çit ve telleri aşar (+12)." },
-  { id: "kocbasi", name: "Kapı Koçbaşı", category: "tool", price: 230, durability: 4, lock: 20, desc: "Güçlü kapıları kırar (+20)." },
-  { id: "kilit_seti", name: "Kilit Açma Seti", category: "tool", price: 310, durability: 4, lock: 24, desc: "Profesyonel kilit seti (+24)." },
-  { id: "gizlilik", name: "Gizlilik Pelerini", category: "tool", price: 270, durability: 3, stealth: 12, desc: "Tuzakları ve kuleleri atlar (+12)." },
-  { id: "canta_1", name: "Soygun Çantası", category: "tool", price: 80, durability: 6, capacity: 120, desc: "Soygunda 120 altın taşır." },
-  { id: "canta_2", name: "Geniş Hacimli Çanta", category: "tool", price: 190, durability: 5, capacity: 300, desc: "Soygunda 300 altın taşır." },
-  { id: "canta_3", name: "Profesyonel Soygun Çantası", category: "tool", price: 400, durability: 4, capacity: 600, desc: "Soygunda 600 altın taşır." },
+  { id: "maymuncuk", name: "Maymuncuk", category: "tool", price: 90, durability: 5, stealPct: 5, desc: "Hedefin altınının %5'ini çalar." },
+  { id: "tel_makasi", name: "Tel Kesme Makası", category: "tool", price: 130, durability: 5, stealPct: 8, desc: "Hedefin altınının %8'ini çalar." },
+  { id: "kocbasi", name: "Kapı Koçbaşı", category: "tool", price: 230, durability: 4, stealPct: 12, desc: "Hedefin altınının %12'sini çalar." },
+  { id: "kilit_seti", name: "Kilit Açma Seti", category: "tool", price: 310, durability: 4, stealPct: 18, desc: "Hedefin altınının %18'ini çalar." },
+  { id: "gizlilik", name: "Gizlilik Pelerini", category: "tool", price: 270, durability: 3, stealPct: 10, desc: "Hedefin altınının %10'unu çalar." },
+  { id: "canta_1", name: "Soygun Çantası", category: "tool", price: 80, durability: 6, stealPct: 6, capacity: 120, desc: "Altının %6'sını çalar; en fazla 120 altın taşır." },
+  { id: "canta_2", name: "Geniş Hacimli Çanta", category: "tool", price: 190, durability: 5, stealPct: 10, capacity: 300, desc: "Altının %10'unu çalar; en fazla 300 altın taşır." },
+  { id: "canta_3", name: "Profesyonel Soygun Çantası", category: "tool", price: 400, durability: 4, stealPct: 16, capacity: 600, desc: "Altının %16'sını çalar; en fazla 600 altın taşır." },
 
   // --- YARDIM EKIPMANLARI ---
   { id: "sifa_asasi", name: "Şifa Asası", category: "help", price: 120, durability: 3, heal: 35, desc: "Arkadaşının yuva canını +35 yapar." },
