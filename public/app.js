@@ -357,6 +357,17 @@ function tabYuva() {
     </div>`;
 }
 
+function savunmaRepairRow(d) {
+  const cost = d.def.repairCost ?? 0;
+  const when = d.brokenTurn ? d.brokenTurn + 3 : S.turn;
+  const wait = Math.max(0, when - S.turn);
+  const can = S.phase === "resolve" && wait === 0 && S.you.money >= cost;
+  const note = S.phase !== "resolve" ? "Tamir tur sonu bekleme süresinde yapılır." : wait > 0 ? `Tamir için ${when}. turu bekle (${wait} tur).` : S.you.money < cost ? "Yeterli altın yok." : "Savunma tam dayanıklılıkla geri gelir.";
+  return `<div class="spacer"></div>
+    <button class="small primary full" data-act="repair" ${can ? "" : "disabled"}>🔧 ${esc(d.def.name)} tamir et (${money(cost)} 💰)</button>
+    <p class="tiny">${note}</p>`;
+}
+
 function yuvaPanel(y) {
   const close = `<button class="small ghost" data-act="yclose">✕</button>`;
   if (ui.yuvaPanel === "house") {
@@ -381,10 +392,11 @@ function yuvaPanel(y) {
   if (ui.yuvaPanel === "defense") {
     return `<div class="vpanel">
       <div class="row between"><b>🛡️ Savunma</b>${close}</div>
-      <p class="tiny">güç ${y.defense} · ${y.defenses.length}/${S.limits.maxDefenses}</p>
+      <p class="tiny">güç ${y.defense}</p>
       ${y.defenses.length === 0 ? `<p class="tiny">Savunma yapın yok. Marketten çit veya duvar kur.</p>` : `<div class="chips">
-        ${y.defenses.map((d) => `<span class="chip sm">${icon(d.itemId)} ${esc(d.def.name)}${d.maxDurability > 0 ? ` · ${d.durability}/${d.maxDurability}` : ""}</span>`).join("")}
+        ${y.defenses.map((d) => `<span class="chip sm">${icon(d.itemId)} ${esc(d.def.name)}${d.maxDurability > 0 ? (d.durability > 0 ? ` · ${d.durability}/${d.maxDurability}` : " · yıkıldı") : ""}</span>`).join("")}
       </div>`}
+      ${y.defenses.filter((d) => d.maxDurability > 0 && d.durability <= 0).map((d) => savunmaRepairRow(d)).join("")}
       <div class="spacer"></div>
       <button class="small full" data-act="goMarket" data-cat="defense">🛡️ Market → Savunma</button>
     </div>`;
@@ -504,12 +516,14 @@ function svgWalls(y) {
   const defs = y.defenses || [];
   const n = defs.length;
   if (!n) return "";
-  const ids = defs.map((d) => d.itemId);
-  const stone = ids.some((id) => ["tas_duvar", "demir_kapi", "beton_duvar", "guclu_kapi", "kule"].includes(id));
+  const solid = defs.filter((d) => !(d.maxDurability > 0 && d.durability <= 0));
+  if (!solid.length) return "";
+  const ids = solid.map((d) => d.itemId);
+  const stone = ids.some((id) => ["tas_duvar", "demir_duvar", "beton_duvar", "guclendirilmis_duvar", "kule"].includes(id));
   const kind = stone ? "wall" : "fence";
   const w = stone ? 44 : 40;
   let s = "";
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < solid.length; i++) {
     const side = i % 2 === 0 ? -1 : 1, row = Math.floor(i / 2);
     const x = 224 + side * (78 + row * w * 0.94);
     s += spr(kind, w, x, 664);
@@ -718,13 +732,16 @@ function marketRow(it) {
   if (it.defense) stats.push(`koruma ${it.defense}`);
   if (it.durability) stats.push(`dayanıklılık ${it.durability}`);
   if (it.income) stats.push(`+${it.income}/tur`);
+  if (it.repairCost) stats.push(`tamir ${it.repairCost} altın`);
   if (it.stealPct) stats.push(`%${it.stealPct} çalar`);
   if (it.safe) stats.push(`${it.safe} altın korur`);
   if (it.hideRaid) stats.push(`soygunu gizler`);
   if (it.heal) stats.push(`+${it.heal} can`);
   if (it.repairPct) stats.push(`dayanıklılığın %${Math.round(it.repairPct * 100)}'ini doldurur`);
   if (it.give) stats.push(`${it.give} altın`);
-  const full = (it.category === "defense" && y.defenses.length >= S.limits.maxDefenses) ||
+  const full = (it.category === "defense" && it.defense
+      ? y.defenses.some((d) => (d.maxDurability > 0 ? d.def?.defense ?? 0 : 0) >= it.defense)
+      : it.category === "defense" && y.defenses.length >= S.limits.maxDefenses) ||
     (it.category === "building" && y.buildings.some((b) => b.income >= it.income));
   return `<div class="mitem">
     <div class="mhead"><span class="micon">${icon(it.id, it.category)}</span><b>${esc(it.name)}</b></div>
@@ -1020,6 +1037,9 @@ document.addEventListener("click", (e) => {
       break;
     case "buy":
       send({ type: "buy", itemId: btn.dataset.item });
+      break;
+    case "repair":
+      send({ type: "repair" });
       break;
     case "buyPlot":
       send({ type: "buyPlot" });

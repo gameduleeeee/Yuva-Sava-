@@ -254,6 +254,9 @@ function handle(ws: any, socketId: string, msg: any) {
     case "buy":
       if (fail(room.buy(me, String(msg.itemId)))) broadcast(room);
       return;
+    case "repair":
+      if (fail(room.repairDefense(me))) broadcast(room);
+      return;
     case "buyPlot":
       if (fail(room.buyPlot(me))) broadcast(room);
       return;

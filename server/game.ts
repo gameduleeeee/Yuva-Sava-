@@ -3,6 +3,7 @@
 import {
   BASE_INCOME,
   CROP_MAP,
+  DEFENSE_REPAIR_TURNS,
   HP_UPGRADE_AMOUNT,
   HP_UPGRADE_COST,
   HP_UPGRADE_EVERY,
@@ -38,6 +39,7 @@ export interface Defense {
   itemId: string;
   durability: number;
   maxDurability: number;
+  brokenTurn?: number; // savunma hangi turda yikildi (tamir bekleme suresi icin)
 }
 
 export type AttackOrder = { kind: "attack"; targetId: string; weaponId: string };
@@ -176,9 +178,17 @@ export class Room {
     return p.lastRaidTurn + RAID_COOLDOWN_TURNS;
   }
 
+  /** Savunma yapilari: kirik olmayan (dayanikliligi > 0) yapilarin en yuksek savunmasi gecerli. */
   defensePower(p: Player) {
-    const structures = p.defenses.reduce((sum, d) => sum + (ITEM_MAP[d.itemId]?.defense ?? 0), 0);
+    const walls = p.defenses.filter((d) => d.maxDurability > 0 && d.durability > 0);
+    const structures = Math.max(0, ...walls.map((d) => ITEM_MAP[d.itemId]?.defense ?? 0));
     return Math.round(structures + this.house(p).defenseBonus);
+  }
+
+  /** Yukilan (dayanikliligi 0) savunma yapisinin tamir edilebilecegi tur. */
+  nextRepairTurn(d: Defense): number | null {
+    if (!d.brokenTurn) return null;
+    return d.brokenTurn + DEFENSE_REPAIR_TURNS;
   }
 
   economy(p: Player) {
@@ -209,7 +219,15 @@ export class Room {
     if (!item) return "Bilinmeyen ürün.";
     if (this.phase !== "resolve") return "Alışveriş tur sonu bekleme süresinde yapılır (Hazır'a basmadan önce).";
     if (p.money < item.price) return "Yeterli altın yok.";
-    if (item.category === "defense" && p.defenses.length >= MAX_DEFENSES) return `En fazla ${MAX_DEFENSES} savunma yapısı kurabilirsin.`;
+    // Savunma yapisi tek olur: en yuksek savunma gecerli. Yeni savunma eski savunmayi degistirir;
+    // mevcut savunmadan dusuk veya esit savunma alinamaz. Kasalar bu kuralin disinda.
+    if (item.category === "defense" && item.defense) {
+      const wallDefs = p.defenses.filter((d) => d.maxDurability > 0);
+      const bestOwned = Math.max(0, ...wallDefs.map((d) => ITEM_MAP[d.itemId]?.defense ?? 0));
+      if (item.defense <= bestOwned) return "Daha güçlü bir savunma yapın var.";
+      p.defenses = p.defenses.filter((d) => d.maxDurability === 0);
+    }
+    if (item.category === "defense" && !item.defense && p.defenses.length >= MAX_DEFENSES) return `En fazla ${MAX_DEFENSES} savunma yapısı kurabilirsin.`;
     // Sadece tek uretim binasi olur. Yuksek gelirli bina alinca eski bina cantadan cikar;
     // mevcut binadan dusuk veya esit gelirli bina alinamaz.
     if (item.category === "building" && item.income) {
@@ -238,6 +256,23 @@ export class Room {
     } else {
       p.inventory.push({ itemId, durability: item.durability });
     }
+    return null;
+  }
+
+  /** Yikilan savunmayi tamir eder: yikildigi turdan 2 tur sonra (3. turda) yapilir. */
+  repairDefense(p: Player): string | null {
+    if (!p.alive) return "Yuvan yıkıldı, oyun dışısın.";
+    if (this.phase !== "resolve") return "Tamir tur sonu bekleme süresinde yapılır (Hazır'a basmadan önce).";
+    const broken = p.defenses.find((d) => d.maxDurability > 0 && d.durability <= 0);
+    if (!broken) return "Tamir edilecek yıkılmış savunma yok.";
+    const def = ITEM_MAP[broken.itemId];
+    const when = this.nextRepairTurn(broken);
+    if (when !== null && this.turn < when) return `Savunma ${when}. turda tamir edilebilir.`;
+    const cost = def.repairCost ?? 0;
+    if (p.money < cost) return "Yeterli altın yok.";
+    p.money -= cost;
+    broken.durability = broken.maxDurability;
+    delete broken.brokenTurn;
     return null;
   }
 
@@ -439,9 +474,13 @@ export class Room {
       if (this.plant(p, i, crop.id)) break;
     }
 
-    // 3) savunma kur
-    if (p.defenses.length < 4 && p.money > 90 && Math.random() < 0.85) {
-      const opts = ITEMS.filter((i) => i.category === "defense" && i.price <= p.money);
+    // 3) savunma kur veya yikilan savunmayi tamir et
+    const brokenWall = p.defenses.find((d) => d.maxDurability > 0 && d.durability <= 0);
+    if (brokenWall && this.turn >= (this.nextRepairTurn(brokenWall) ?? 0) && Math.random() < 0.85) {
+      this.repairDefense(p);
+    } else if (p.money > 90 && Math.random() < 0.85) {
+      const bestWall = Math.max(0, ...p.defenses.filter((d) => d.maxDurability > 0).map((d) => ITEM_MAP[d.itemId]?.defense ?? 0));
+      const opts = ITEMS.filter((i) => (i.category === "defense" ? !!i.defense && i.defense > bestWall : i.safe != null) && i.price <= p.money);
       if (opts.length) this.buy(p, this.randomOf(opts).id);
     }
 
@@ -579,6 +618,7 @@ export class Room {
         if (damaged) {
           const amount = Math.ceil(damaged.maxDurability * item.repairPct);
           damaged.durability = Math.min(damaged.maxDurability, damaged.durability + amount);
+          if (damaged.durability > 0) delete damaged.brokenTurn;
           used = true;
           this.log.push({ turn: this.turn, text: `${p.name}, ${t.name} oyuncusuna yardım etti.`, kind: "iyi" });
         }
@@ -618,20 +658,17 @@ export class Room {
       const power = Math.round(w.power ?? 0);
       const damage = Math.max(0, power - effDef);
 
-      // savunma yapilari hasar alir; kasalarin dayanikliligi yok, hasar almaz
-      const structures = t.defenses.filter((d) => d.maxDurability > 0 && d.durability > 0);
-      if (structures.length > 0) {
-        let toStructures = Math.round(damage * 0.35);
-        let guard = 0;
-        while (toStructures > 0 && guard++ < 10) {
-          const s = structures[Math.floor(Math.random() * structures.length)];
-          const hit = Math.min(s.durability, Math.max(1, Math.ceil(toStructures / 2)));
-          s.durability -= hit;
-          toStructures -= hit;
-        }
+      // Savunma yapisi saldirinin hasarini alir (dayaniklilik = duvarin cani).
+      // Dayaniklilik bitince savunma yikilir; listede kirik olarak kalir ve tamir edilebilir.
+      // Kasalarin dayanikliligi yok; hasar almaz.
+      const structures = t.defenses
+        .filter((d) => d.maxDurability > 0 && d.durability > 0)
+        .sort((a, b) => (ITEM_MAP[b.itemId]?.defense ?? 0) - (ITEM_MAP[a.itemId]?.defense ?? 0));
+      if (structures.length > 0 && damage > 0) {
+        const s = structures[0];
+        s.durability = Math.max(0, s.durability - damage);
+        if (s.durability <= 0) s.brokenTurn = this.turn;
       }
-      const broken = t.defenses.filter((d) => d.maxDurability > 0 && d.durability <= 0);
-      t.defenses = t.defenses.filter((d) => d.maxDurability === 0 || d.durability > 0);
 
       t.hp = Math.max(MIN_HP, t.hp - damage);
       p.stats.attacks++;
@@ -639,7 +676,7 @@ export class Room {
       slot.durability -= 1;
       if (slot.durability <= 0) p.inventory = p.inventory.filter((i) => i !== slot);
 
-      const reflect = t.defenses.reduce((s, d) => s + (ITEM_MAP[d.itemId]?.reflect ?? 0), 0);
+      const reflect = t.defenses.reduce((s, d) => s + (d.maxDurability > 0 && d.durability > 0 ? ITEM_MAP[d.itemId]?.reflect ?? 0 : 0), 0);
       if (reflect > 0 && damage > 0 && !w.ignoreTrap) {
         const back = Math.max(1, Math.round(damage * reflect));
         p.hp = Math.max(MIN_HP, p.hp - back);

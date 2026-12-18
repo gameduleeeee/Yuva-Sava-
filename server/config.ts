@@ -14,6 +14,7 @@ export interface ItemDef {
   ignoreTrap?: boolean;
   // savunma
   defense?: number; // saldiri hasarini bu deger kadar azaltir
+  repairCost?: number; // yikilan savunmayi tamir etme ucreti (altin)
   reflect?: number; // saldirgana geri hasar orani
   // uretim binasi
   income?: number;
@@ -63,6 +64,7 @@ export const PROTECTED_TURNS = 2; // ilk turlerde saldiri/soygun korumasi
 export const MAX_RAID_TOOLS = 3;
 export const HELP_COOLDOWN_TURNS = 3; // yardimdan sonra kac tur kimseye yardim edilemez
 export const RAID_COOLDOWN_TURNS = 3; // her kac turda bir soygun yapilir
+export const DEFENSE_REPAIR_TURNS = 3; // savunma yikildiktan kac tur sonra tamir edilir (T -> T+3)
 
 export const CROPS: CropDef[] = [
   { id: "bugday", name: "Buğday", cost: 12, grow: 1, value: 20, icon: "🌾" },
@@ -93,15 +95,17 @@ export const ITEMS: ItemDef[] = [
   { id: "agir_top", name: "Ağır Saldırı Topu", category: "weapon", price: 820, durability: 2, power: 62, pierce: 0.15, desc: "En yüksek hasar, en pahalı." },
 
   // --- SAVUNMA SISTEMLERI ---
-  { id: "ahsap_cit", name: "Ahşap Çit", category: "defense", price: 50, durability: 40, defense: 6, desc: "Saldırı hasarını 6 azaltır." },
-  { id: "tahta_duvar", name: "Tahta Duvar", category: "defense", price: 100, durability: 70, defense: 12, desc: "Saldırı hasarını 12 azaltır." },
-  { id: "metal_tel", name: "Metal Tel", category: "defense", price: 170, durability: 60, defense: 15, desc: "Saldırı hasarını 15 azaltır." },
-  { id: "tas_duvar", name: "Taş Duvar", category: "defense", price: 230, durability: 120, defense: 22, desc: "Saldırı hasarını 22 azaltır." },
-  { id: "demir_kapi", name: "Demir Kapı", category: "defense", price: 330, durability: 150, defense: 28, desc: "Saldırı hasarını 28 azaltır." },
-  { id: "beton_duvar", name: "Beton Duvar", category: "defense", price: 420, durability: 190, defense: 36, desc: "Saldırı hasarını 36 azaltır." },
-  { id: "kule", name: "Savunma Kulesi", category: "defense", price: 520, durability: 200, defense: 44, reflect: 0.15, desc: "Saldırı hasarını 44 azaltır; saldırgana hasar yansıtır." },
-  { id: "guclu_kapi", name: "Güçlendirilmiş Kapı", category: "defense", price: 620, durability: 240, defense: 50, desc: "Saldırı hasarını 50 azaltır." },
-  { id: "tuzak", name: "Tuzak", category: "defense", price: 190, durability: 40, defense: 16, desc: "Saldırı hasarını 16 azaltır." },
+  // Savunma yapilari tek olur (en yuksek savunma gecerli). Dayaniklilik duvarin canidir;
+  // saldiri hasari once dayanikliligi azaltir, bitince savunma yikilir.
+  { id: "ahsap_cit", name: "Ahşap Çit", category: "defense", price: 75, durability: 10, defense: 2, repairCost: 25, desc: "Saldırı hasarını 2 azaltır." },
+  { id: "tahta_duvar", name: "Tahta Duvar", category: "defense", price: 140, durability: 15, defense: 4, repairCost: 45, desc: "Saldırı hasarını 4 azaltır." },
+  { id: "metal_tel", name: "Metal Tel", category: "defense", price: 210, durability: 20, defense: 7, repairCost: 70, desc: "Saldırı hasarını 7 azaltır." },
+  { id: "tas_duvar", name: "Taş Duvar", category: "defense", price: 290, durability: 30, defense: 11, repairCost: 95, desc: "Saldırı hasarını 11 azaltır." },
+  { id: "beton_duvar", name: "Beton Duvar", category: "defense", price: 400, durability: 35, defense: 16, repairCost: 130, desc: "Saldırı hasarını 16 azaltır." },
+  { id: "demir_duvar", name: "Demir Duvar", category: "defense", price: 520, durability: 45, defense: 21, repairCost: 170, desc: "Saldırı hasarını 21 azaltır." },
+  { id: "guclendirilmis_duvar", name: "Güçlendirilmiş Duvar", category: "defense", price: 700, durability: 60, defense: 27, repairCost: 230, desc: "Saldırı hasarını 27 azaltır." },
+  { id: "kule", name: "Savunma Kulesi", category: "defense", price: 1000, durability: 75, defense: 32, repairCost: 330, reflect: 0.15, desc: "Saldırı hasarını 32 azaltır; saldırgana hasar yansıtır." },
+  { id: "tuzak", name: "Tuzak", category: "defense", price: 190, durability: 40, defense: 16, repairCost: 60, desc: "Saldırı hasarını 16 azaltır." },
 
   // --- KASALAR (altin koruma) ---
   // Kasalarin dayanikliligi yok; saldirida hasar almaz ve kirilmaz.
