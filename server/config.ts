@@ -15,7 +15,6 @@ export interface ItemDef {
   // savunma
   defense?: number; // saldiri hasarini bu deger kadar azaltir
   repairCost?: number; // yikilan savunmayi tamir etme ucreti (altin)
-  reflect?: number; // saldirgana geri hasar orani
   // uretim binasi
   income?: number;
   // soygun ekipmani
@@ -104,7 +103,7 @@ export const ITEMS: ItemDef[] = [
   { id: "beton_duvar", name: "Beton Duvar", category: "defense", price: 400, durability: 35, defense: 16, repairCost: 130, desc: "Saldırı hasarını 16 azaltır." },
   { id: "demir_duvar", name: "Demir Duvar", category: "defense", price: 520, durability: 45, defense: 21, repairCost: 170, desc: "Saldırı hasarını 21 azaltır." },
   { id: "guclendirilmis_duvar", name: "Güçlendirilmiş Duvar", category: "defense", price: 700, durability: 60, defense: 27, repairCost: 230, desc: "Saldırı hasarını 27 azaltır." },
-  { id: "kule", name: "Savunma Kulesi", category: "defense", price: 1000, durability: 75, defense: 32, repairCost: 330, reflect: 0.15, desc: "Saldırı hasarını 32 azaltır; saldırgana hasar yansıtır." },
+  { id: "kule", name: "Savunma Kulesi", category: "defense", price: 1000, durability: 75, defense: 32, repairCost: 330, desc: "Saldırı hasarını 32 azaltır." },
   { id: "tuzak", name: "Tuzak", category: "defense", price: 190, durability: 40, defense: 16, repairCost: 60, desc: "Saldırı hasarını 16 azaltır." },
 
   // --- KASALAR (altin koruma) ---

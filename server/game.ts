@@ -676,11 +676,6 @@ export class Room {
       slot.durability -= 1;
       if (slot.durability <= 0) p.inventory = p.inventory.filter((i) => i !== slot);
 
-      const reflect = t.defenses.reduce((s, d) => s + (d.maxDurability > 0 && d.durability > 0 ? ITEM_MAP[d.itemId]?.reflect ?? 0 : 0), 0);
-      if (reflect > 0 && damage > 0 && !w.ignoreTrap) {
-        const back = Math.max(1, Math.round(damage * reflect));
-        p.hp = Math.max(MIN_HP, p.hp - back);
-      }
       this.log.push({
         turn: this.turn,
         text: `${p.name}, ${t.name} yuvasına saldırdı.`,
