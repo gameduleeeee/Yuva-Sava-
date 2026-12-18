@@ -107,9 +107,9 @@ export const ITEMS: ItemDef[] = [
 
   // --- SOYGUN EKIPMANLARI ---
   { id: "maymuncuk", name: "Maymuncuk", category: "tool", price: 90, durability: 5, stealPct: 5, desc: "Hedefin altınının %5'ini çalar." },
-  { id: "tel_makasi", name: "Tel Kesme Makası", category: "tool", price: 130, durability: 5, stealPct: 8, desc: "Hedefin altınının %8'ini çalar." },
-  { id: "kocbasi", name: "Kapı Koçbaşı", category: "tool", price: 230, durability: 4, stealPct: 12, desc: "Hedefin altınının %12'sini çalar." },
-  { id: "kilit_seti", name: "Kilit Açma Seti", category: "tool", price: 310, durability: 4, stealPct: 18, desc: "Hedefin altınının %18'ini çalar." },
+  { id: "tel_makasi", name: "Tel Kesme Makası", category: "tool", price: 130, durability: 5, stealPct: 10, desc: "Hedefin altınının %10'unu çalar." },
+  { id: "kocbasi", name: "Kapı Koçbaşı", category: "tool", price: 230, durability: 4, stealPct: 20, desc: "Hedefin altınının %20'sini çalar." },
+  { id: "kilit_seti", name: "Kilit Açma Seti", category: "tool", price: 310, durability: 4, stealPct: 40, desc: "Hedefin altınının %40'ını çalar." },
   { id: "gizlilik", name: "Gizlilik Pelerini", category: "tool", price: 270, durability: 3, stealPct: 10, desc: "Hedefin altınının %10'unu çalar." },
   { id: "canta_1", name: "Soygun Çantası", category: "tool", price: 80, durability: 6, stealPct: 6, capacity: 120, desc: "Altının %6'sını çalar; en fazla 120 altın taşır." },
   { id: "canta_2", name: "Geniş Hacimli Çanta", category: "tool", price: 190, durability: 5, stealPct: 10, capacity: 300, desc: "Altının %10'unu çalar; en fazla 300 altın taşır." },
