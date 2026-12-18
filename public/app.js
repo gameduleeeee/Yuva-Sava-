@@ -29,6 +29,7 @@ const ui = {
   revealStart: 0,
   name: localStorage.getItem("ys_name") || "",
   code: localStorage.getItem("ys_code") || "",
+  reconnect: 0,
   connected: false,
 };
 
@@ -61,6 +62,7 @@ function connect() {
       const prevTurn = S?.turn;
       S = msg.state;
       S._recv = Date.now();
+      ui.reconnect = 0;
       localStorage.setItem("ys_code", S.code);
       if (S.phase === "lobby") ui.modal = null;
       if (S.phase === "resolve" && (prevPhase !== "resolve" || prevTurn !== S.turn)) {
@@ -1076,6 +1078,17 @@ function tick() {
   if (!S.endsAt) return;
   const offset = S.serverNow - (S._recv || Date.now());
   const remain = Math.max(0, S.endsAt - (Date.now() + offset));
+  if (remain <= 0) {
+    // Sunucudan tur sonu gelmediyse baglanti sessizce kopmus olabilir: durumu yeniden iste.
+    if (!ui.reconnect) ui.reconnect = Date.now();
+    if (Date.now() - ui.reconnect > 2500) {
+      ui.reconnect = Date.now();
+      if (ws && ws.readyState === 1) {
+        const token = localStorage.getItem("ys_token"), code = localStorage.getItem("ys_code");
+        if (token && code) send({ type: "rejoin", code, token });
+      } else if (!ws || ws.readyState > 1) connect();
+    }
+  } else ui.reconnect = 0;
   const secs = Math.ceil(remain / 1000);
   elT.textContent = secs + " sn";
   elT.className = "timer" + (secs <= 10 ? " low" : "");

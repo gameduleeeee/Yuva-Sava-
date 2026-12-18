@@ -155,6 +155,8 @@ const server = Bun.serve<SocketData>({
       const room = getRoom(d.roomCode);
       const p = room && d.playerId ? room.find(d.playerId) : undefined;
       if (room && p) {
+        // Eski baglanti yeni baglantidan sonra kapanabilir; yeni soketi silme.
+        if (p.socketId !== d.socketId) return;
         p.socketId = null;
         p.orders = p.orders; // emirler korunur
         broadcast(room);
