@@ -511,7 +511,6 @@ function svgNeighbor(p, cx, by, above) {
   const h = (w * SPR.house[1]) / SPR.house[0];
   let icon = "";
   if (!p.alive) icon = "💀 ";
-  else if (p.protected) icon = "🛡️ ";
   if (p.isHost) icon += "👑 ";
   else if (p.isBot) icon += "🤖 ";
   const label = (icon ? icon : "") + p.name;
