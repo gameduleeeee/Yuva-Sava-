@@ -8,7 +8,6 @@ const ICONS = {
   beton_duvar: "🧊", kule: "🗼", guclu_kapi: "🚪", tuzak: "🕳️",
   degirmen: "🌀", firin: "🔥", ahir: "🐄",
   maymuncuk: "🗝️", tel_makasi: "✂️", kocbasi: "🪓", kilit_seti: "🔐", gizlilik: "👻",
-  canta_1: "🎒", canta_2: "🎒", canta_3: "🧳",
   sifa_asasi: "🪄", can_iksiri: "🧪", tamir_kit: "🧰", kaynak_yardimi: "💰",
 };
 const CAT_ICON = { weapon: "⚔️", defense: "🛡️", building: "🏭", tool: "🔧", help: "💚" };

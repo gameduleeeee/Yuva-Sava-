@@ -110,9 +110,6 @@ export const ITEMS: ItemDef[] = [
   { id: "kocbasi", name: "Kapı Koçbaşı", category: "tool", price: 370, durability: 4, stealPct: 20, desc: "Hedefin altınının %20'sini çalar." },
   { id: "kilit_seti", name: "Kilit Açma Seti", category: "tool", price: 750, durability: 4, stealPct: 40, desc: "Hedefin altınının %40'ını çalar." },
   { id: "gizlilik", name: "Gizlilik Pelerini", category: "tool", price: 270, durability: 3, stealPct: 10, desc: "Hedefin altınının %10'unu çalar." },
-  { id: "canta_1", name: "Soygun Çantası", category: "tool", price: 80, durability: 6, stealPct: 6, capacity: 120, desc: "Altının %6'sını çalar; en fazla 120 altın taşır." },
-  { id: "canta_2", name: "Geniş Hacimli Çanta", category: "tool", price: 190, durability: 5, stealPct: 10, capacity: 300, desc: "Altının %10'unu çalar; en fazla 300 altın taşır." },
-  { id: "canta_3", name: "Profesyonel Soygun Çantası", category: "tool", price: 400, durability: 4, stealPct: 16, capacity: 600, desc: "Altının %16'sını çalar; en fazla 600 altın taşır." },
 
   // --- YARDIM EKIPMANLARI ---
   { id: "sifa_asasi", name: "Şifa Asası", category: "help", price: 120, durability: 3, heal: 35, desc: "Arkadaşının yuva canını +35 yapar." },
