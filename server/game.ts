@@ -210,11 +210,12 @@ export class Room {
     if (this.phase !== "resolve") return "Alışveriş tur sonu bekleme süresinde yapılır (Hazır'a basmadan önce).";
     if (p.money < item.price) return "Yeterli altın yok.";
     if (item.category === "defense" && p.defenses.length >= MAX_DEFENSES) return `En fazla ${MAX_DEFENSES} savunma yapısı kurabilirsin.`;
-    if (item.category === "building" && p.buildings.length >= MAX_BUILDINGS) return `En fazla ${MAX_BUILDINGS} üretim binası kurabilirsin.`;
-    // Daha yuksek (veya esit) gelirli uretim binasi alinca eski binalar cantadan cikar.
+    // Sadece tek uretim binasi olur. Yuksek gelirli bina alinca eski bina cantadan cikar;
+    // mevcut binadan dusuk veya esit gelirli bina alinamaz.
     if (item.category === "building" && item.income) {
       const bestOwned = Math.max(0, ...p.buildings.map((id) => ITEM_MAP[id]?.income ?? 0));
-      if (item.income >= bestOwned) p.buildings = [];
+      if (item.income <= bestOwned) return "Daha yüksek gelirli üretim binan var.";
+      p.buildings = [];
     }
     // Daha yuksek (veya esit) yuzdeli soygun esyasi alinca eski soygun esyalari cantadan cikar.
     if (item.category === "tool" && item.stealPct) {
@@ -444,10 +445,11 @@ export class Room {
       if (opts.length) this.buy(p, this.randomOf(opts).id);
     }
 
-    // 4) uretim binasi
-    if (p.buildings.length < 2 && p.money > 300 && Math.random() < 0.5) {
-      const opts = ITEMS.filter((i) => i.category === "building" && i.price <= p.money);
-      if (opts.length) this.buy(p, this.randomOf(opts).id);
+    // 4) uretim binasi (tek bina, sadece yuksek gelirliye yukseltir)
+    const bestBuilding = Math.max(0, ...p.buildings.map((id) => ITEM_MAP[id]?.income ?? 0));
+    if (p.money > 300 && Math.random() < 0.5) {
+      const opts = ITEMS.filter((i) => i.category === "building" && i.price <= p.money && (i.income ?? 0) > bestBuilding);
+      if (opts.length) this.buy(p, opts.sort((a, b) => (b.income ?? 0) - (a.income ?? 0))[0].id);
     }
 
     // 5) silah ve soygun ekipmani

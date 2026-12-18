@@ -725,7 +725,7 @@ function marketRow(it) {
   if (it.repairPct) stats.push(`dayanıklılığın %${Math.round(it.repairPct * 100)}'ini doldurur`);
   if (it.give) stats.push(`${it.give} altın`);
   const full = (it.category === "defense" && y.defenses.length >= S.limits.maxDefenses) ||
-    (it.category === "building" && y.buildings.length >= S.limits.maxBuildings);
+    (it.category === "building" && y.buildings.some((b) => b.income >= it.income));
   return `<div class="mitem">
     <div class="mhead"><span class="micon">${icon(it.id, it.category)}</span><b>${esc(it.name)}</b></div>
     <div class="mstats">${stats.join(" · ")}</div>
