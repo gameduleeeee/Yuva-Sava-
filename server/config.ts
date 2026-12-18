@@ -111,9 +111,9 @@ export const ITEMS: ItemDef[] = [
   { id: "gizli_bolme", name: "Gizli Bölme", category: "defense", price: 1200, durability: 0, safe: 650, desc: "Soygunda 650 altınını korur." },
 
   // --- URETIM BINALARI ---
-  { id: "degirmen", name: "Değirmen", category: "building", price: 240, durability: 0, income: 22, desc: "Her tur +22 altın." },
-  { id: "firin", name: "Fırın", category: "building", price: 420, durability: 0, income: 40, desc: "Her tur +40 altın." },
-  { id: "ahir", name: "Ahır", category: "building", price: 620, durability: 0, income: 58, desc: "Her tur +58 altın." },
+  { id: "degirmen", name: "Değirmen", category: "building", price: 400, durability: 0, income: 50, desc: "Her tur +50 altın." },
+  { id: "firin", name: "Fırın", category: "building", price: 600, durability: 0, income: 80, desc: "Her tur +80 altın." },
+  { id: "ahir", name: "Ahır", category: "building", price: 900, durability: 0, income: 120, desc: "Her tur +120 altın." },
 
   // --- SOYGUN EKIPMANLARI ---
   { id: "maymuncuk", name: "Maymuncuk", category: "tool", price: 100, durability: 5, stealPct: 5, desc: "Hedefin altınının %5'ini çalar." },

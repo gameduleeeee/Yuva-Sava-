@@ -182,7 +182,8 @@ export class Room {
   }
 
   economy(p: Player) {
-    const b = p.buildings.reduce((s, id) => s + (ITEM_MAP[id]?.income ?? 0), 0);
+    // Uretim binalari birikmez: en fazla altin veren bina gecerli.
+    const b = Math.max(0, ...p.buildings.map((id) => ITEM_MAP[id]?.income ?? 0));
     return b + this.house(p).income + BASE_INCOME;
   }
 
@@ -210,6 +211,11 @@ export class Room {
     if (p.money < item.price) return "Yeterli altın yok.";
     if (item.category === "defense" && p.defenses.length >= MAX_DEFENSES) return `En fazla ${MAX_DEFENSES} savunma yapısı kurabilirsin.`;
     if (item.category === "building" && p.buildings.length >= MAX_BUILDINGS) return `En fazla ${MAX_BUILDINGS} üretim binası kurabilirsin.`;
+    // Daha yuksek (veya esit) gelirli uretim binasi alinca eski binalar cantadan cikar.
+    if (item.category === "building" && item.income) {
+      const bestOwned = Math.max(0, ...p.buildings.map((id) => ITEM_MAP[id]?.income ?? 0));
+      if (item.income >= bestOwned) p.buildings = [];
+    }
     // Daha yuksek (veya esit) yuzdeli soygun esyasi alinca eski soygun esyalari cantadan cikar.
     if (item.category === "tool" && item.stealPct) {
       const bestOwned = Math.max(
