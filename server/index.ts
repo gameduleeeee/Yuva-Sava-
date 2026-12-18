@@ -32,6 +32,7 @@ function stateFor(room: Room, me: Player) {
       hpBonus: me.hpBonus,
       hpUp: { cost: HP_UPGRADE_COST, amount: HP_UPGRADE_AMOUNT, every: HP_UPGRADE_EVERY, nextTurn: room.nextHpUpTurn(me) },
       help: { nextTurn: room.nextHelpTurn(me) },
+      raid: { nextTurn: room.nextRaidTurn(me) },
       tier: me.tier,
       tierName: h.name,
       nextTier: me.tier < 6 ? { name: houseName(me.tier + 1), cost: h.upCost } : null,

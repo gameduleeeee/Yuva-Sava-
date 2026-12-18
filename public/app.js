@@ -8,6 +8,7 @@ const ICONS = {
   beton_duvar: "🧊", kule: "🗼", guclu_kapi: "🚪", tuzak: "🕳️",
   degirmen: "🌀", firin: "🔥", ahir: "🐄",
   maymuncuk: "🗝️", tel_makasi: "✂️", kocbasi: "🪓", kilit_seti: "🔐", gizlilik: "👻",
+  ayakkabi_kutusu: "📦", yastik_alti: "🛏️", celik_kasa: "🗄️", gizli_bolme: "🧳",
   sifa_asasi: "🪄", can_iksiri: "🧪", tamir_kit: "🧰", kaynak_yardimi: "💰",
 };
 const CAT_ICON = { weapon: "⚔️", defense: "🛡️", building: "🏭", tool: "🔧", help: "💚" };
@@ -718,7 +719,8 @@ function marketRow(it) {
   if (it.durability) stats.push(`dayanıklılık ${it.durability}`);
   if (it.income) stats.push(`+${it.income}/tur`);
   if (it.stealPct) stats.push(`%${it.stealPct} çalar`);
-  if (it.capacity) stats.push(`en fazla ${it.capacity} altın`);
+  if (it.safe) stats.push(`${it.safe} altın korur`);
+  if (it.hideRaid) stats.push(`soygunu gizler`);
   if (it.heal) stats.push(`+${it.heal} can`);
   if (it.repairPct) stats.push(`dayanıklılığın %${Math.round(it.repairPct * 100)}'ini doldurur`);
   if (it.give) stats.push(`${it.give} altın`);
@@ -856,26 +858,41 @@ function modalAttack(t) {
     }).join("")}`);
 }
 
+function defaultRaidPick() {
+  const inv = S.you.inventory.filter((i) => i.durability > 0);
+  const def = (id) => MARKET?.items.find((d) => d.id === id);
+  const tools = inv.filter((i) => def(i.itemId)?.category === "tool");
+  const best = tools.filter((i) => def(i.itemId).stealPct).sort((a, b) => def(b.itemId).stealPct - def(a.itemId).stealPct)[0];
+  const pick = [];
+  if (best) pick.push(best.itemId);
+  for (const i of tools) if (def(i.itemId).hideRaid && !pick.includes(i.itemId)) pick.push(i.itemId);
+  return pick.slice(0, 3);
+}
+
 function modalRaid(t) {
   const y = S.you;
   const tools = y.inventory.filter((i) => i.durability > 0 && MARKET?.items.find((d) => d.id === i.itemId && d.category === "tool"));
   const already = y.orders.length > 0;
+  const nextRaid = y.raid?.nextTurn;
+  const cooldown = nextRaid && S.turn < nextRaid;
+  const blocked = already || !!cooldown;
   const chosen = ui.raidTools;
   return sheet(`${t.name} yuvasına soygun`, `
     ${already ? `<p class="tiny" style="color:var(--red)">Bu tur zaten bir emrin var; yeni emir için önce onu iptal et.</p>` : ""}
-    <p class="tiny">En fazla 3 ekipman seç. Hedefin altınının seçtiğin ekipmanların yüzdesi kadarını çalarsın. Soygun her zaman yapılır.</p>
+    ${cooldown ? `<p class="tiny" style="color:var(--red)">Soygun bekleme süresi dolmadı. Sonraki soygun: ${nextRaid}. tur.</p>` : ""}
+    <p class="tiny">Soygun 3 turda bir yapılır. En fazla 3 ekipman seç; yalnızca en yüksek yüzdeli eşya çalar. Hedefin kasalarındaki altın korunur.</p>
     ${tools.length === 0 ? `<p class="tiny">Soygun ekipmanın yok. Market → Soygun.</p>` : tools.map((i) => {
       const def = MARKET.items.find((d) => d.id === i.itemId);
       const on = chosen.includes(i.itemId);
-      const info = [def.stealPct ? `%${def.stealPct} çalar` : "", def.capacity ? `en fazla ${def.capacity} altın` : ""].filter(Boolean).join(" · ");
-      return `<div class="pick ${on ? "on" : ""}" ${already ? "" : `data-act="pick-tool" data-id="${i.itemId}"`}>
+      const info = [def.stealPct ? `%${def.stealPct} çalar` : "", def.hideRaid ? "soygunu gizler" : ""].filter(Boolean).join(" · ");
+      return `<div class="pick ${on ? "on" : ""}" ${blocked ? "" : `data-act="pick-tool" data-id="${i.itemId}"`} ${blocked ? 'style="opacity:.55"' : ""}>
         <span style="font-size:20px">${icon(i.itemId, "tool")}</span>
         <div class="grow"><h4>${esc(def.name)}</h4><div class="tiny">${info} · kalan ${i.durability}</div></div>
         <span class="badge ${on ? "gold" : ""}">${on ? "seçili" : "+"}</span>
       </div>`;
     }).join("")}
     <div class="spacer"></div>
-    <button class="primary full" data-act="send-raid" ${chosen.length === 0 || already ? "disabled" : ""}>Soygun Emri Ver</button>`);
+    <button class="primary full" data-act="send-raid" ${chosen.length === 0 || blocked ? "disabled" : ""}>Soygun Emri Ver</button>`);
 }
 
 function modalHelp(t) {
@@ -1032,7 +1049,7 @@ document.addEventListener("click", (e) => {
         return toast("Bu tur zaten bir emrin var. Yeni emir için önce onu iptal et.", true);
       }
       ui.modal = { kind: btn.dataset.kind, targetId: btn.dataset.id };
-      ui.raidTools = [];
+      ui.raidTools = btn.dataset.kind === "raid" ? defaultRaidPick() : [];
       ensureMarket();
       render();
       break;

@@ -7,6 +7,7 @@ import {
   HP_UPGRADE_COST,
   HP_UPGRADE_EVERY,
   HELP_COOLDOWN_TURNS,
+  RAID_COOLDOWN_TURNS,
   CROPS,
   HouseDef,
   ITEM_MAP,
@@ -55,6 +56,7 @@ export interface Player {
   hpBonus: number; // altinla yukseltmeyle eklenen kalici can
   lastHpUpTurn: number; // en son hangi turda can yukseltildi (0 = hic)
   lastHelpTurn: number; // en son hangi turda yardim edildi (0 = hic)
+  lastRaidTurn: number; // en son hangi turda soygun yapildi (0 = hic)
   tier: number;
   plots: (Plot | null)[];
   inventory: OwnedItem[];
@@ -113,6 +115,7 @@ export class Room {
       hpBonus: 0,
       lastHpUpTurn: 0,
       lastHelpTurn: 0,
+      lastRaidTurn: 0,
       tier: 1,
       plots: [], // tarlalar marketten alinir (en fazla MAX_PLOTS)
       inventory: [],
@@ -167,6 +170,12 @@ export class Room {
     return p.lastHelpTurn + HELP_COOLDOWN_TURNS + 1;
   }
 
+  /** Soygunun yapilabilecegi tur. Hic soygun yapilmadiysa null. */
+  nextRaidTurn(p: Player): number | null {
+    if (p.lastRaidTurn <= 0) return null;
+    return p.lastRaidTurn + RAID_COOLDOWN_TURNS;
+  }
+
   defensePower(p: Player) {
     const structures = p.defenses.reduce((sum, d) => sum + (ITEM_MAP[d.itemId]?.defense ?? 0), 0);
     return Math.round(structures + this.house(p).defenseBonus);
@@ -201,6 +210,19 @@ export class Room {
     if (p.money < item.price) return "Yeterli altın yok.";
     if (item.category === "defense" && p.defenses.length >= MAX_DEFENSES) return `En fazla ${MAX_DEFENSES} savunma yapısı kurabilirsin.`;
     if (item.category === "building" && p.buildings.length >= MAX_BUILDINGS) return `En fazla ${MAX_BUILDINGS} üretim binası kurabilirsin.`;
+    // Daha yuksek (veya esit) yuzdeli soygun esyasi alinca eski soygun esyalari cantadan cikar.
+    if (item.category === "tool" && item.stealPct) {
+      const bestOwned = Math.max(
+        0,
+        ...p.inventory.map((i) => (ITEM_MAP[i.itemId]?.category === "tool" ? ITEM_MAP[i.itemId]?.stealPct ?? 0 : 0)),
+      );
+      if (item.stealPct >= bestOwned) {
+        p.inventory = p.inventory.filter((i) => {
+          const d = ITEM_MAP[i.itemId];
+          return !(d?.category === "tool" && d.stealPct);
+        });
+      }
+    }
     p.money -= item.price;
     if (item.category === "defense") {
       p.defenses.push({ itemId, durability: item.durability, maxDurability: item.durability });
@@ -306,12 +328,16 @@ export class Room {
   private setRaid(p: Player, o: RaidOrder): string | null {
     const err = this.targetOk(p, o.targetId);
     if (err) return err;
+    const nextRaid = this.nextRaidTurn(p);
+    if (nextRaid !== null && this.turn < nextRaid) return `Soygun bekleme süresi dolmadı. Sonraki soygun: ${nextRaid}. tur.`;
     const ids = [...new Set(o.toolIds)].slice(0, MAX_RAID_TOOLS);
     if (ids.length === 0) return "En az bir soygun ekipmanı seç.";
     for (const id of ids) {
       const owned = p.inventory.find((i) => i.itemId === id && i.durability > 0);
       if (!owned || ITEM_MAP[id].category !== "tool") return "Seçtiğin ekipmana sahip değilsin.";
     }
+    const pct = Math.max(...ids.map((id) => ITEM_MAP[id].stealPct ?? 0));
+    if (pct <= 0) return "Soygun için çalma yüzdesi olan bir eşya seç.";
     p.orders.push({ kind: "raid", targetId: o.targetId, toolIds: ids });
     return null;
   }
@@ -348,6 +374,7 @@ export class Room {
       p.hpBonus = 0;
       p.lastHpUpTurn = 0;
       p.lastHelpTurn = 0;
+      p.lastRaidTurn = 0;
       p.hp = this.maxHp(p);
     }
     this.log = [{ turn: 1, text: "Oyun başladı. Saldır, soygun veya yardım emri ver. Alışveriş ve tarla işleri tur sonunda.", kind: "bilgi" }];
@@ -626,30 +653,33 @@ export class Room {
         .filter((x) => x.slot);
       if (owned.length === 0) continue;
       const defs = owned.map((x) => ITEM_MAP[x.id]);
-      // Sans yok: secilen ekipmanlarin yuzdeleri toplanir; savunma soyguna etki etmez.
-      const totalPct = defs.reduce((s, d) => s + (d.stealPct ?? 0), 0);
-      const bag = defs.filter((d) => d.capacity).sort((a, b) => (b.capacity ?? 0) - (a.capacity ?? 0))[0];
-      const capacity = bag?.capacity ?? Infinity;
-      const pct = totalPct;
-      const amount = Math.min(Math.floor((t.money * pct) / 100), capacity, t.money);
+      // Sans yok: en yuksek yuzdeli esya gecerli; diger ekipmanlar (gizlilik pelerini) ek ozellik icin harcanir.
+      const pct = Math.max(...defs.map((d) => d.stealPct ?? 0));
+      const hidden = defs.some((d) => d.hideRaid);
+      // Kasalardaki altin korunur: soyulabilir para = altin - korunan kisim.
+      const safeMoney = t.defenses.reduce((s, d) => s + (ITEM_MAP[d.itemId]?.safe ?? 0), 0);
+      const stealable = Math.max(0, t.money - safeMoney);
+      const amount = Math.min(Math.floor((stealable * pct) / 100), stealable);
 
       for (const x of owned) {
         x.slot!.durability -= 1;
         if (x.slot!.durability <= 0) p.inventory = p.inventory.filter((i) => i !== x.slot);
       }
       p.stats.raids++;
+      p.lastRaidTurn = this.turn;
 
       if (amount > 0) {
         t.money -= amount;
         p.money += amount;
         p.stats.stolen += amount;
         t.stats.lost += amount;
-        const dmg = Math.round(6 + totalPct * 0.2);
+        const dmg = Math.round(6 + pct * 0.2);
         t.hp = Math.max(MIN_HP, t.hp - dmg);
       }
       this.log.push({
         turn: this.turn,
-        text: `${p.name}, ${t.name} yuvasını soydu.`,
+        // Gizlilik pelerini kullanildiysa soyanin adi yazilmaz.
+        text: hidden ? `${t.name} yuvası soyuldu.` : `${p.name}, ${t.name} yuvasını soydu.`,
         kind: "kotu",
       });
     }

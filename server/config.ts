@@ -19,7 +19,9 @@ export interface ItemDef {
   income?: number;
   // soygun ekipmani
   stealPct?: number; // hedefin altininin yuzde kaci calinir
-  capacity?: number; // calinabilecek en fazla altin
+  hideRaid?: boolean; // soygunda kimin soydugu gunlukte gizlenir
+  // kasa: soyunda bu kadar altin korunur
+  safe?: number;
   // yardim
   heal?: number;
   repairPct?: number; // savunmanin max dayanikliliginin bu orani kadar onarilir
@@ -60,6 +62,7 @@ export const HP_UPGRADE_EVERY = 2; // kac turda bir yapilabilir
 export const PROTECTED_TURNS = 2; // ilk turlerde saldiri/soygun korumasi
 export const MAX_RAID_TOOLS = 3;
 export const HELP_COOLDOWN_TURNS = 3; // yardimdan sonra kac tur kimseye yardim edilemez
+export const RAID_COOLDOWN_TURNS = 3; // her kac turda bir soygun yapilir
 
 export const CROPS: CropDef[] = [
   { id: "bugday", name: "Buğday", cost: 12, grow: 1, value: 20, icon: "🌾" },
@@ -100,6 +103,12 @@ export const ITEMS: ItemDef[] = [
   { id: "guclu_kapi", name: "Güçlendirilmiş Kapı", category: "defense", price: 620, durability: 240, defense: 50, desc: "Saldırı hasarını 50 azaltır." },
   { id: "tuzak", name: "Tuzak", category: "defense", price: 190, durability: 40, defense: 16, desc: "Saldırı hasarını 16 azaltır." },
 
+  // --- KASALAR (altin koruma) ---
+  { id: "ayakkabi_kutusu", name: "Ayakkabı Kutusu", category: "defense", price: 300, durability: 60, safe: 100, desc: "Soygunda 100 altınını korur." },
+  { id: "yastik_alti", name: "Yastık Altı", category: "defense", price: 500, durability: 90, safe: 200, desc: "Soygunda 200 altınını korur." },
+  { id: "celik_kasa", name: "Çelik Kasa", category: "defense", price: 800, durability: 140, safe: 400, desc: "Soygunda 400 altınını korur." },
+  { id: "gizli_bolme", name: "Gizli Bölme", category: "defense", price: 1200, durability: 200, safe: 650, desc: "Soygunda 650 altınını korur." },
+
   // --- URETIM BINALARI ---
   { id: "degirmen", name: "Değirmen", category: "building", price: 240, durability: 0, income: 22, desc: "Her tur +22 altın." },
   { id: "firin", name: "Fırın", category: "building", price: 420, durability: 0, income: 40, desc: "Her tur +40 altın." },
@@ -110,7 +119,8 @@ export const ITEMS: ItemDef[] = [
   { id: "tel_makasi", name: "Tel Kesme Makası", category: "tool", price: 190, durability: 5, stealPct: 10, desc: "Hedefin altınının %10'unu çalar." },
   { id: "kocbasi", name: "Kapı Koçbaşı", category: "tool", price: 370, durability: 4, stealPct: 20, desc: "Hedefin altınının %20'sini çalar." },
   { id: "kilit_seti", name: "Kilit Açma Seti", category: "tool", price: 750, durability: 4, stealPct: 40, desc: "Hedefin altınının %40'ını çalar." },
-  { id: "gizlilik", name: "Gizlilik Pelerini", category: "tool", price: 270, durability: 3, stealPct: 10, desc: "Hedefin altınının %10'unu çalar." },
+  { id: "gizlilik", name: "Gizlilik Pelerini", category: "tool", price: 100, durability: 1, hideRaid: true, desc: "Soygunu gizler; kimin soyduğu günlükte görünmez." },
+
 
   // --- YARDIM EKIPMANLARI ---
   { id: "kaynak_yardimi", name: "Kaynak Yardımı", category: "help", price: 100, durability: 1, give: 130, desc: "Arkadaşına 130 altın gönderir." },
