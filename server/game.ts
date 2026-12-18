@@ -473,7 +473,6 @@ export class Room {
         p.hp = 0;
         p.alive = false;
         p.orders = [];
-        this.log.push({ turn: this.turn, text: `${p.name} yuvası yıkıldı! Oyun dışı kaldı.`, kind: "kotu" });
       }
     }
     if (this.alivePlayers().length <= 1) {
@@ -596,9 +595,7 @@ export class Room {
       }
       this.log.push({
         turn: this.turn,
-        text: damage > 0
-          ? `${p.name}, ${t.name} yuvasına saldırdı (${damage} hasar).`
-          : `${p.name}, ${t.name} yuvasına saldırdı ama savunma tüm hasarı engelledi.`,
+        text: `${p.name}, ${t.name} yuvasına saldırdı.`,
         kind: "kotu",
       });
     }
@@ -635,18 +632,12 @@ export class Room {
         t.stats.lost += amount;
         const dmg = Math.round(6 + totalPct * 0.2);
         t.hp = Math.max(MIN_HP, t.hp - dmg);
-        this.log.push({
-          turn: this.turn,
-          text: `${p.name}, ${t.name} yuvasını soydu (+${amount} altın).`,
-          kind: "kotu",
-        });
-      } else {
-        this.log.push({
-          turn: this.turn,
-          text: `${p.name}, ${t.name} yuvasını soydu ama çalacak altın yoktu.`,
-          kind: "bilgi",
-        });
       }
+      this.log.push({
+        turn: this.turn,
+        text: `${p.name}, ${t.name} yuvasını soydu.`,
+        kind: "kotu",
+      });
     }
   }
 
@@ -677,11 +668,6 @@ export class Room {
         winner: !!winner && p.id === winner.id,
       }))
       .sort((a, b) => Number(b.winner) - Number(a.winner) || Number(b.alive) - Number(a.alive) || b.score - a.score);
-    this.log.push({
-      turn: this.turn,
-      text: this.winner ? `Oyun bitti! Kazanan: ${this.winner}` : "Oyun bitti!",
-      kind: "bilgi",
-    });
   }
 }
 

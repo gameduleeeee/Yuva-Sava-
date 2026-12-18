@@ -67,13 +67,12 @@ function connect() {
       if (S.phase === "lobby") ui.modal = null;
       if (S.phase === "resolve" && (prevPhase !== "resolve" || prevTurn !== S.turn)) {
         // tur sonu: olaylar gunlukte sirayla acilir, sonra Hazir butonu gelir
+        // acik sekme degismez; oyuncu hangi ekrandaysa orada kalir.
         ui.reveal = 0;
         ui.revealStart = Date.now();
         ui.modal = null;
         ui.plantPlot = null;
         ui.yuvaPanel = null;
-        ui.tab = "gunluk";
-        ui.sub = null;
       }
       render();
     } else if (msg.type === "error") {
