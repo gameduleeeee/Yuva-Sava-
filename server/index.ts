@@ -109,7 +109,7 @@ const server = Bun.serve<SocketData>({
       return new Response("WebSocket gerekli", { status: 400 });
     }
     if (url.pathname === "/api/market") {
-      return Response.json({ items: ITEMS, crops: CROPS });
+      return Response.json({ items: ITEMS, crops: CROPS }, { headers: { "Cache-Control": "no-store" } });
     }
     if (url.pathname === "/api/rooms") {
       return Response.json(

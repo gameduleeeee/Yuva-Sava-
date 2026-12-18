@@ -646,7 +646,7 @@ function tabPlayers() {
 let MARKET = null;
 async function loadMarket() {
   if (MARKET) return MARKET;
-  const res = await fetch("/api/market");
+  const res = await fetch("/api/market", { cache: "no-store" });
   MARKET = await res.json();
   return MARKET;
 }
