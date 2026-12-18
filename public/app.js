@@ -172,7 +172,7 @@ function screenTurnScene() {
       <div class="turnlog">
         ${lines.length === 0 ? `<p class="tiny center">Bu tur emir verilmedi.</p>` : shown.map((l) => `<div class="logline ${l.kind} appear">${esc(l.text)}</div>`).join("")}
       </div>
-      ${!done ? `<p class="tiny center">Olaylar sırayla açılıyor…</p>` : `<p class="tiny center">Kaldığın sayfaya dönülüyor…</p>`}
+      ${!done ? `<p class="tiny center">Olaylar sırayla açılıyor…</p>` : ""}
     </div>
   </div>`;
 }
