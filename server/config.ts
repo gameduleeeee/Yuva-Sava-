@@ -22,7 +22,7 @@ export interface ItemDef {
   capacity?: number; // calinabilecek en fazla altin
   // yardim
   heal?: number;
-  repair?: number;
+  repairPct?: number; // savunmanin max dayanikliliginin bu orani kadar onarilir
   give?: number;
   desc: string;
 }
@@ -59,6 +59,7 @@ export const HP_UPGRADE_AMOUNT = 10; // her yukseltmede eklenen can
 export const HP_UPGRADE_EVERY = 2; // kac turda bir yapilabilir
 export const PROTECTED_TURNS = 2; // ilk turlerde saldiri/soygun korumasi
 export const MAX_RAID_TOOLS = 3;
+export const HELP_COOLDOWN_TURNS = 3; // yardimdan sonra kac tur kimseye yardim edilemez
 
 export const CROPS: CropDef[] = [
   { id: "bugday", name: "Buğday", cost: 12, grow: 1, value: 20, icon: "🌾" },
@@ -112,9 +113,9 @@ export const ITEMS: ItemDef[] = [
   { id: "gizlilik", name: "Gizlilik Pelerini", category: "tool", price: 270, durability: 3, stealPct: 10, desc: "Hedefin altınının %10'unu çalar." },
 
   // --- YARDIM EKIPMANLARI ---
-  { id: "sifa_asasi", name: "Şifa Asası", category: "help", price: 120, durability: 3, heal: 35, desc: "Arkadaşının yuva canını +35 yapar." },
-  { id: "can_iksiri", name: "Can İksiri", category: "help", price: 210, durability: 2, heal: 65, desc: "Yuva canını +65 yapar." },
-  { id: "tamir_kit", name: "Tamir Kiti", category: "help", price: 100, durability: 3, repair: 70, desc: "Hasar almış savunmayı +70 onarır." },
+  { id: "sifa_asasi", name: "Şifa Asası", category: "help", price: 450, durability: 1, heal: 17, desc: "Arkadaşının yuva canını +17 yapar." },
+  { id: "can_iksiri", name: "Can İksiri", category: "help", price: 200, durability: 1, heal: 10, desc: "Arkadaşının yuva canını +10 yapar." },
+  { id: "tamir_kit", name: "Tamir Kiti", category: "help", price: 250, durability: 1, repairPct: 0.5, desc: "Arkadaşının hasarlı savunmasının dayanıklılığının yarısını doldurur." },
   { id: "kaynak_yardimi", name: "Kaynak Yardımı", category: "help", price: 100, durability: 1, give: 130, desc: "Arkadaşına 130 altın gönderir." },
 ];
 

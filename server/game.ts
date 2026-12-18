@@ -6,6 +6,7 @@ import {
   HP_UPGRADE_AMOUNT,
   HP_UPGRADE_COST,
   HP_UPGRADE_EVERY,
+  HELP_COOLDOWN_TURNS,
   CROPS,
   HouseDef,
   ITEM_MAP,
@@ -53,6 +54,7 @@ export interface Player {
   hp: number;
   hpBonus: number; // altinla yukseltmeyle eklenen kalici can
   lastHpUpTurn: number; // en son hangi turda can yukseltildi (0 = hic)
+  lastHelpTurn: number; // en son hangi turda yardim edildi (0 = hic)
   tier: number;
   plots: (Plot | null)[];
   inventory: OwnedItem[];
@@ -110,6 +112,7 @@ export class Room {
       hp: house(1).maxHp,
       hpBonus: 0,
       lastHpUpTurn: 0,
+      lastHelpTurn: 0,
       tier: 1,
       plots: [], // tarlalar marketten alinir (en fazla MAX_PLOTS)
       inventory: [],
@@ -156,6 +159,12 @@ export class Room {
   nextHpUpTurn(p: Player): number | null {
     if (p.lastHpUpTurn <= 0) return null;
     return p.lastHpUpTurn + HP_UPGRADE_EVERY;
+  }
+
+  /** Yardim bekleme suresi. Hic yardim edilmediyse null. */
+  nextHelpTurn(p: Player): number | null {
+    if (p.lastHelpTurn <= 0) return null;
+    return p.lastHelpTurn + HELP_COOLDOWN_TURNS + 1;
   }
 
   defensePower(p: Player) {
@@ -313,6 +322,8 @@ export class Room {
     if (t.id === p.id) return "Kendine yardım gönderemezsin.";
     if (!p.alive) return "Yuvan yıkıldı, oyun dışısın.";
     if (!t.alive) return `${t.name} oyun dışı; yardım gönderilemez.`;
+    const nextHelp = this.nextHelpTurn(p);
+    if (nextHelp !== null && this.turn < nextHelp) return `Yardım bekleme süresi dolmadı. Sonraki yardım: ${nextHelp}. tur.`;
     const item = p.inventory.find((i) => i.itemId === o.itemId && i.durability > 0);
     if (!item || ITEM_MAP[item.itemId].category !== "help") return "Bu yardım ekipmanına sahip değilsin.";
     p.orders.push(o);
@@ -336,6 +347,7 @@ export class Room {
       p.ready = false;
       p.hpBonus = 0;
       p.lastHpUpTurn = 0;
+      p.lastHelpTurn = 0;
       p.hp = this.maxHp(p);
     }
     this.log = [{ turn: 1, text: "Oyun başladı. Saldır, soygun veya yardım emri ver. Alışveriş ve tarla işleri tur sonunda.", kind: "bilgi" }];
@@ -525,10 +537,11 @@ export class Room {
           used = true;
           this.log.push({ turn: this.turn, text: `${p.name}, ${t.name} oyuncusuna yardım etti.`, kind: "iyi" });
         }
-      } else if (item.repair) {
+      } else if (item.repairPct) {
         const damaged = t.defenses.filter((d) => d.durability < d.maxDurability).sort((a, b) => a.durability - b.durability)[0];
         if (damaged) {
-          damaged.durability = Math.min(damaged.maxDurability, damaged.durability + item.repair);
+          const amount = Math.ceil(damaged.maxDurability * item.repairPct);
+          damaged.durability = Math.min(damaged.maxDurability, damaged.durability + amount);
           used = true;
           this.log.push({ turn: this.turn, text: `${p.name}, ${t.name} oyuncusuna yardım etti.`, kind: "iyi" });
         }
@@ -539,6 +552,7 @@ export class Room {
       }
       if (!used) continue;
       p.stats.helped++;
+      p.lastHelpTurn = this.turn;
       slot.durability -= 1;
       if (slot.durability <= 0) p.inventory = p.inventory.filter((i) => i !== slot);
     }

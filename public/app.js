@@ -720,7 +720,7 @@ function marketRow(it) {
   if (it.stealPct) stats.push(`%${it.stealPct} çalar`);
   if (it.capacity) stats.push(`en fazla ${it.capacity} altın`);
   if (it.heal) stats.push(`+${it.heal} can`);
-  if (it.repair) stats.push(`+${it.repair} onarım`);
+  if (it.repairPct) stats.push(`dayanıklılığın %${Math.round(it.repairPct * 100)}'ini doldurur`);
   if (it.give) stats.push(`${it.give} altın`);
   const full = (it.category === "defense" && y.defenses.length >= S.limits.maxDefenses) ||
     (it.category === "building" && y.buildings.length >= S.limits.maxBuildings);
@@ -882,11 +882,15 @@ function modalHelp(t) {
   const y = S.you;
   const helps = y.inventory.filter((i) => i.durability > 0 && MARKET?.items.find((d) => d.id === i.itemId && d.category === "help"));
   const already = y.orders.length > 0;
+  const nextHelp = y.help?.nextTurn;
+  const cooldown = nextHelp && S.turn < nextHelp;
+  const blocked = already || !!cooldown;
   return sheet(`${t.name} oyuncusuna yardım`, `
     ${already ? `<p class="tiny" style="color:var(--red)">Bu tur zaten bir emrin var; yeni emir için önce onu iptal et.</p>` : ""}
+    ${cooldown ? `<p class="tiny" style="color:var(--red)">Yardım bekleme süresi dolmadı. Sonraki yardım: ${nextHelp}. tur.</p>` : ""}
     ${helps.length === 0 ? `<p class="tiny">Yardım ekipmanın yok. Market → Yardım.</p>` : helps.map((i) => {
       const def = MARKET.items.find((d) => d.id === i.itemId);
-      return `<div class="pick" ${already ? "" : `data-act="send-help" data-item="${i.itemId}"`} style="${already ? "opacity:.55" : ""}">
+      return `<div class="pick" ${blocked ? "" : `data-act="send-help" data-item="${i.itemId}"`} style="${blocked ? "opacity:.55" : ""}">
         <span style="font-size:20px">${icon(i.itemId, "help")}</span>
         <div class="grow"><h4>${esc(def.name)}</h4><div class="tiny">${esc(def.desc)} · kalan ${i.durability}</div></div>
         <span class="badge green">gönder</span>
