@@ -27,6 +27,8 @@ const ui = {
   raidTools: [],
   reveal: 0, // tur sonu olaylarindan kac tanesi gosterildi
   revealStart: 0,
+  turnScene: false, // tur sonu sahnesi acik mi
+  sceneDoneAt: 0,
   name: localStorage.getItem("ys_name") || "",
   code: localStorage.getItem("ys_code") || "",
   reconnect: 0,
@@ -66,13 +68,16 @@ function connect() {
       localStorage.setItem("ys_code", S.code);
       if (S.phase === "lobby") ui.modal = null;
       if (S.phase === "resolve" && (prevPhase !== "resolve" || prevTurn !== S.turn)) {
-        // tur sonu: olaylar gunlukte sirayla acilir, sonra Hazir butonu gelir
-        // acik sekme degismez; oyuncu hangi ekrandaysa orada kalir.
+        // tur sonu: tam ekran sahne acilir, olaylar sirayla yazilir, sonra kaldigi sayfaya doner
         ui.reveal = 0;
         ui.revealStart = Date.now();
+        ui.turnScene = true;
+        ui.sceneDoneAt = 0;
         ui.modal = null;
         ui.plantPlot = null;
         ui.yuvaPanel = null;
+      } else if (S.phase !== "resolve") {
+        ui.turnScene = false;
       }
       render();
     } else if (msg.type === "error") {
@@ -143,10 +148,33 @@ function render() {
     app.innerHTML = screenLobby();
     return;
   }
+  // Tur sonu sahnesi: tam ekran olay akisi
+  if (S.phase === "resolve" && ui.turnScene) {
+    app.className = "";
+    app.innerHTML = screenTurnScene();
+    return;
+  }
   // Yuvam ana sayfasi ekrani tamamen kaplasin
   app.className = ui.tab === "yuva" && !ui.sub ? "yfill" : "";
   app.innerHTML = screenGame();
   tick();
+}
+
+/* Tur sonu sahnesi: "X. tur bitti" ve bu turun olaylari sirayla. */
+function screenTurnScene() {
+  const lines = (S.log || []).filter((l) => l.turn === S.turn);
+  const reveal = Math.min(lines.length, ui.reveal || 0);
+  const shown = lines.slice(0, reveal);
+  const done = reveal >= lines.length;
+  return `<div class="turnscene">
+    <div class="turnsheet">
+      <h2>🏁 ${S.turn}. tur bitti</h2>
+      <div class="turnlog">
+        ${lines.length === 0 ? `<p class="tiny center">Bu tur emir verilmedi.</p>` : shown.map((l) => `<div class="logline ${l.kind} appear">${esc(l.text)}</div>`).join("")}
+      </div>
+      ${!done ? `<p class="tiny center">Olaylar sırayla açılıyor…</p>` : `<p class="tiny center">Kaldığın sayfaya dönülüyor…</p>`}
+    </div>
+  </div>`;
 }
 
 function screenAuth() {
@@ -750,7 +778,7 @@ function tabTurnEnd() {
   const shown = lines.slice(0, reveal);
   const done = reveal >= lines.length;
   return `<div class="card">
-    <h3>Tur ${S.turn} olayları</h3>
+    <h3>🏁 ${S.turn}. tur bitti</h3>
     ${lines.length === 0 ? `<p class="tiny">Bu tur emir verilmedi.</p>` : shown.map((l) => `<div class="logline ${l.kind} appear">${esc(l.text)}</div>`).join("")}
     ${!done ? `<p class="tiny">Olaylar sırayla açılıyor…</p>` : ""}
   </div>`;
@@ -1056,8 +1084,25 @@ function tick() {
   if (!S || S.phase === "lobby" || S.phase === "ended") return;
   const elT = el("timer");
   const elP = el("tprog");
-  if (!elT) return;
   if (S.phase === "resolve") {
+    if (ui.turnScene) {
+      const lines = (S.log || []).filter((l) => l.turn === S.turn).length;
+      const want = Math.min(lines, 1 + Math.floor((Date.now() - ui.revealStart) / 900));
+      if (want !== ui.reveal) {
+        ui.reveal = want;
+        render();
+      }
+      // Olaylar bittikten 1 saniye sonra sahne kapanir; oyuncu kaldigi sayfaya doner.
+      if (ui.reveal >= lines) {
+        if (!ui.sceneDoneAt) ui.sceneDoneAt = Date.now();
+        else if (Date.now() - ui.sceneDoneAt >= 1000) {
+          ui.turnScene = false;
+          render();
+        }
+      }
+      return;
+    }
+    if (!elT) return;
     elT.textContent = "✓";
     elT.className = "timer";
     if (elP) elP.style.width = "0%";
@@ -1069,6 +1114,7 @@ function tick() {
     }
     return;
   }
+  if (!elT) return;
   if (!S.endsAt) return;
   const offset = S.serverNow - (S._recv || Date.now());
   const remain = Math.max(0, S.endsAt - (Date.now() + offset));
