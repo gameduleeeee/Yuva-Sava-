@@ -126,6 +126,10 @@ const server = Bun.serve<SocketData>({
     let path = url.pathname === "/" ? "/index.html" : url.pathname;
     if (path.includes("..")) return new Response("Yasak", { status: 403 });
     const file = Bun.file(join(ROOT, path.replace(/^\//, "")));
+    // Oyun resimleri onbellekte kalsin; yoksa her ekran ciziminde yeniden indirilip cozulur.
+    if (path.startsWith("/sprites/")) {
+      return new Response(file, { headers: { "Cache-Control": "public, max-age=31536000, immutable" } });
+    }
     // Guncellemeler hemen gorunsun diye tarayici onbellegi kullanilmaz.
     return new Response(file, { headers: { "Cache-Control": "no-store" } });
   },

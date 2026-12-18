@@ -435,10 +435,19 @@ function houseDef(tier) {
 
 /* Cizilmis oyun resimleri (public/sprites). w = genislik, cx = alt orta x, by = alt y */
 const SPR = { house: [329, 313], board: [185, 216], field: [284, 228], market: [238, 248], oak: [179, 272], pine: [135, 249], fence: [162, 158], wall: [229, 169], crate: [94, 106], barrel: [84, 107], cart: [156, 138], bush: [117, 115], flowers: [96, 108], lamp: [88, 167], sign: [102, 178], rocks: [160, 173] };
+const SPR_V = 1; // sprite degisince artir: onbellek yenilenir
+const sprUrl = (name) => `/sprites/${name}.png?v=${SPR_V}`;
 function spr(name, w, cx, by) {
   const [sw, sh] = SPR[name];
   const h = (w * sh) / sw;
-  return `<image href="/sprites/${name}.png" x="${(cx - w / 2).toFixed(1)}" y="${(by - h).toFixed(1)}" width="${w}" height="${h.toFixed(1)}" preserveAspectRatio="none"/>`;
+  return `<image href="${sprUrl(name)}" x="${(cx - w / 2).toFixed(1)}" y="${(by - h).toFixed(1)}" width="${w}" height="${h.toFixed(1)}" preserveAspectRatio="none" decoding="sync"/>`;
+}
+/* Resimleri onceden yukle: ekran yeniden cizilince bekleme olmasin. */
+function preloadSprites() {
+  for (const n of [...Object.keys(SPR), "grass_tile", "stone_tile"]) {
+    const im = new Image();
+    im.src = sprUrl(n);
+  }
 }
 
 function svgHouse(tier) {
@@ -539,8 +548,8 @@ function villageMapSvg(y) {
   const decor = [[330, 84, 24, "flowers"], [462, 676, 34, "rocks"], [482, 558, 24, "lamp"]];
   return `<svg viewBox="0 0 520 700" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
     <defs>
-      <pattern id="vgrassTile" width="280" height="240" patternUnits="userSpaceOnUse" patternTransform="scale(0.46)"><image href="/sprites/grass_tile.png" width="280" height="240"/></pattern>
-      <pattern id="vstone" width="156" height="156" patternUnits="userSpaceOnUse" patternTransform="scale(0.26)"><image href="/sprites/stone_tile.png" width="156" height="156"/></pattern>
+      <pattern id="vgrassTile" width="280" height="240" patternUnits="userSpaceOnUse" patternTransform="scale(0.46)"><image href="${sprUrl("grass_tile")}" width="280" height="240"/></pattern>
+      <pattern id="vstone" width="156" height="156" patternUnits="userSpaceOnUse" patternTransform="scale(0.26)"><image href="${sprUrl("stone_tile")}" width="156" height="156"/></pattern>
       <filter id="vdrop" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#17330f" flood-opacity=".38"/></filter>
     </defs>
     <rect width="520" height="700" fill="url(#vgrassTile)"/>
@@ -1078,4 +1087,5 @@ function tick() {
 setInterval(tick, 300);
 
 /* baslat */
+preloadSprites();
 connect();
