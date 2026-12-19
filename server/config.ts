@@ -10,8 +10,6 @@ export interface ItemDef {
   durability: number;
   // silah
   power?: number;
-  pierce?: number; // savunmanin yuzde kaci yok sayilir
-  ignoreTrap?: boolean;
   // savunma
   defense?: number; // saldiri hasarini bu deger kadar azaltir
   repairCost?: number; // yikilan savunmayi tamir etme ucreti (altin)
@@ -63,6 +61,7 @@ export const PROTECTED_TURNS = 2; // ilk turlerde saldiri/soygun korumasi
 export const MAX_RAID_TOOLS = 3;
 export const HELP_COOLDOWN_TURNS = 3; // yardimdan sonra kac tur kimseye yardim edilemez
 export const RAID_COOLDOWN_TURNS = 3; // her kac turda bir soygun yapilir
+export const ATTACK_COOLDOWN_TURNS = 2; // her kac turda bir saldiri yapilir (T -> T+2)
 export const DEFENSE_REPAIR_TURNS = 3; // savunma yikildiktan kac tur sonra tamir edilir (T -> T+3)
 
 export const CROPS: CropDef[] = [
@@ -84,14 +83,16 @@ export const HOUSES: HouseDef[] = [
 
 export const ITEMS: ItemDef[] = [
   // --- SALDIRI EKIPMANLARI ---
-  { id: "tahta_kilic", name: "Tahta Kılıç", category: "weapon", price: 40, durability: 8, power: 8, desc: "Ucuz ve hafif. Yeni oyuncu silahı." },
-  { id: "demir_kilic", name: "Demir Kılıç", category: "weapon", price: 110, durability: 7, power: 15, desc: "Dengeli güç ve dayanıklılık." },
-  { id: "celik_kilic", name: "Çelik Kılıç", category: "weapon", price: 250, durability: 6, power: 24, desc: "Güçlü, orta maliyet." },
-  { id: "mizrak", name: "Mızrak", category: "weapon", price: 170, durability: 5, power: 19, pierce: 0.3, desc: "Savunmanın %30'unu yok sayar." },
-  { id: "yay", name: "Yay ve Ok", category: "weapon", price: 230, durability: 5, power: 22, pierce: 0.2, ignoreTrap: true, desc: "Tuzakları atlar, savunmayı kısmen aşar." },
-  { id: "tabanca", name: "Tabanca", category: "weapon", price: 360, durability: 4, power: 31, desc: "Yüksek hasar, kısa ömür." },
-  { id: "tufek", name: "Tüfek", category: "weapon", price: 540, durability: 3, power: 43, desc: "Ağır vurucu güç." },
-  { id: "agir_top", name: "Ağır Saldırı Topu", category: "weapon", price: 820, durability: 2, power: 62, pierce: 0.15, desc: "En yüksek hasar, en pahalı." },
+  // Silahlarin dayanikliligi yok; eskimez. En guclu silah gecerli, yenisi alinca eskisi iptal olur.
+  // Saldiri 2 turda bir yapilir.
+  { id: "tahta_kilic", name: "Tahta Kılıç", category: "weapon", price: 75, durability: 0, power: 3, desc: "Ucuz ve hafif. Yeni oyuncu silahı." },
+  { id: "demir_kilic", name: "Demir Kılıç", category: "weapon", price: 140, durability: 0, power: 5, desc: "Dengeli ve güçlü." },
+  { id: "celik_kilic", name: "Çelik Kılıç", category: "weapon", price: 210, durability: 0, power: 8, desc: "Güçlü, orta maliyet." },
+  { id: "mizrak", name: "Mızrak", category: "weapon", price: 290, durability: 0, power: 12, desc: "Uzun menzilli saldırı." },
+  { id: "yay", name: "Yay ve Ok", category: "weapon", price: 400, durability: 0, power: 17, desc: "Uzaktan saldırı." },
+  { id: "tabanca", name: "Tabanca", category: "weapon", price: 520, durability: 0, power: 22, desc: "Yüksek hasar." },
+  { id: "tufek", name: "Tüfek", category: "weapon", price: 700, durability: 0, power: 28, desc: "Ağır vurucu güç." },
+  { id: "agir_top", name: "Minigun", category: "weapon", price: 1000, durability: 0, power: 35, desc: "En yüksek hasar, en pahalı." },
 
   // --- SAVUNMA SISTEMLERI ---
   // Savunma yapilari tek olur (en yuksek savunma gecerli). Dayaniklilik duvarin canidir;

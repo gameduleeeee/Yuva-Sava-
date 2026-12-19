@@ -1,6 +1,7 @@
 // Oda, oyuncu ve tur cozumleme mantigi. Butun kritik hesaplar burada, sunucuda.
 
 import {
+  ATTACK_COOLDOWN_TURNS,
   BASE_INCOME,
   CROP_MAP,
   DEFENSE_REPAIR_TURNS,
@@ -42,6 +43,13 @@ function toolUsable(i: OwnedItem) {
   return d.durability === 0 || i.durability > 0;
 }
 
+/** Eldeki silah kullanilabilir mi? Dayanikliligi 0 olan silah eskimez. */
+function weaponUsable(i: OwnedItem) {
+  const d = ITEM_MAP[i.itemId];
+  if (!d || d.category !== "weapon") return false;
+  return d.durability === 0 || i.durability > 0;
+}
+
 export interface Defense {
   itemId: string;
   durability: number;
@@ -66,6 +74,7 @@ export interface Player {
   lastHpUpTurn: number; // en son hangi turda can yukseltildi (0 = hic)
   lastHelpTurn: number; // en son hangi turda yardim edildi (0 = hic)
   lastRaidTurn: number; // en son hangi turda soygun yapildi (0 = hic)
+  lastAttackTurn: number; // en son hangi turda saldiri yapildi (0 = hic)
   tier: number;
   plots: (Plot | null)[];
   inventory: OwnedItem[];
@@ -125,6 +134,7 @@ export class Room {
       lastHpUpTurn: 0,
       lastHelpTurn: 0,
       lastRaidTurn: 0,
+      lastAttackTurn: 0,
       tier: 1,
       plots: [], // tarlalar marketten alinir (en fazla MAX_PLOTS)
       inventory: [],
@@ -185,6 +195,12 @@ export class Room {
     return p.lastRaidTurn + RAID_COOLDOWN_TURNS;
   }
 
+  /** Saldirinin yapilabilecegi tur. Hic saldiri yapilmadiysa null. */
+  nextAttackTurn(p: Player): number | null {
+    if (p.lastAttackTurn <= 0) return null;
+    return p.lastAttackTurn + ATTACK_COOLDOWN_TURNS;
+  }
+
   /** Savunma yapilari: kirik olmayan (dayanikliligi > 0) yapilarin en yuksek savunmasi gecerli. */
   defensePower(p: Player) {
     const walls = p.defenses.filter((d) => d.maxDurability > 0 && d.durability > 0);
@@ -241,6 +257,12 @@ export class Room {
       const bestOwned = Math.max(0, ...p.buildings.map((id) => ITEM_MAP[id]?.income ?? 0));
       if (item.income <= bestOwned) return "Daha yüksek gelirli üretim binan var.";
       p.buildings = [];
+    }
+    // En guclu silah gecerli: dusuk/esit guclu silah alinamaz, daha guclu silah alinca eskisi cantadan cikar.
+    if (item.category === "weapon" && item.power) {
+      const bestOwned = Math.max(0, ...p.inventory.map((i) => (ITEM_MAP[i.itemId]?.category === "weapon" ? ITEM_MAP[i.itemId]?.power ?? 0 : 0)));
+      if (item.power <= bestOwned) return "Daha güçlü bir silahın var.";
+      p.inventory = p.inventory.filter((i) => ITEM_MAP[i.itemId]?.category !== "weapon");
     }
     // Daha yuksek (veya esit) yuzdeli soygun esyasi alinca eski soygun esyalari cantadan cikar.
     if (item.category === "tool" && item.stealPct) {
@@ -368,8 +390,10 @@ export class Room {
   private setAttack(p: Player, o: AttackOrder): string | null {
     const err = this.targetOk(p, o.targetId);
     if (err) return err;
-    const weapon = p.inventory.find((i) => i.itemId === o.weaponId && i.durability > 0);
-    if (!weapon || ITEM_MAP[weapon.itemId].category !== "weapon") return "Bu silaha sahip değilsin.";
+    const weapon = p.inventory.find((i) => i.itemId === o.weaponId && weaponUsable(i));
+    if (!weapon) return "Bu silaha sahip değilsin.";
+    const nextAttack = this.nextAttackTurn(p);
+    if (nextAttack !== null && this.turn < nextAttack) return `Saldırı bekleme süresi dolmadı. Sonraki saldırı: ${nextAttack}. tur.`;
     p.orders.push(o);
     return null;
   }
@@ -424,6 +448,7 @@ export class Room {
       p.lastHpUpTurn = 0;
       p.lastHelpTurn = 0;
       p.lastRaidTurn = 0;
+      p.lastAttackTurn = 0;
       p.hp = this.maxHp(p);
     }
     this.log = [{ turn: 1, text: "Oyun başladı. Saldır, soygun veya yardım emri ver. Alışveriş ve tarla işleri tur sonunda.", kind: "bilgi" }];
@@ -498,12 +523,10 @@ export class Room {
       if (opts.length) this.buy(p, opts.sort((a, b) => (b.income ?? 0) - (a.income ?? 0))[0].id);
     }
 
-    // 5) silah ve soygun ekipmani
-    const hasWeapon = p.inventory.some((i) => ITEM_MAP[i.itemId]?.category === "weapon" && i.durability > 0);
-    if (!hasWeapon && p.money >= 45) {
-      const opts = ITEMS.filter((i) => i.category === "weapon" && i.price <= p.money).sort((a, b) => b.power! - a.power!);
-      if (opts.length) this.buy(p, opts[0].id);
-    }
+    // 5) silah ve soygun ekipmani (en guclu silah; daha guclu alinabiliyorsa yukselt)
+    const ownPower = Math.max(0, ...p.inventory.filter((i) => ITEM_MAP[i.itemId]?.category === "weapon").map((i) => ITEM_MAP[i.itemId]?.power ?? 0));
+    const weaponOpts = ITEMS.filter((i) => i.category === "weapon" && i.price <= p.money && (i.power ?? 0) > ownPower).sort((a, b) => b.power! - a.power!);
+    if (weaponOpts.length) this.buy(p, weaponOpts[0].id);
     const tools = p.inventory.filter((i) => toolUsable(i));
     if (tools.length < 2 && p.money > 120 && Math.random() < 0.5) {
       const opts = ITEMS.filter((i) => i.category === "tool" && i.price <= p.money - 100).sort((a, b) => (b.stealPct ?? 0) - (a.stealPct ?? 0));
@@ -523,6 +546,10 @@ export class Room {
 
     // 6) yarali arkadasa yardim
     const healItem = p.inventory.find((i) => ITEM_MAP[i.itemId]?.heal && i.durability > 0);
+    const attackReady = (() => {
+      const next = this.nextAttackTurn(p);
+      return next === null || this.turn >= next;
+    })();
     if (healItem && Math.random() < 0.3) {
       const hurt = others.filter((t) => t.hp < this.maxHp(t) * 0.7 && !this.isProtected(t));
       if (hurt.length) {
@@ -532,10 +559,10 @@ export class Room {
     }
 
     // 7) saldiri veya 8) soygun
-    const weapon = p.inventory.find((i) => ITEM_MAP[i.itemId]?.category === "weapon" && i.durability > 0);
+    const weapon = p.inventory.find((i) => weaponUsable(i));
     const owned = p.inventory.filter((i) => toolUsable(i));
     const roll = Math.random();
-    if (weapon && roll < 0.55) {
+    if (weapon && attackReady && roll < 0.55) {
       const t = this.randomOf(targets);
       this.setOrder(p, { kind: "attack", targetId: t.id, weaponId: weapon.itemId });
     } else if (owned.length > 0 && roll < 0.8) {
@@ -655,15 +682,13 @@ export class Room {
       const o = order as AttackOrder;
       const t = this.find(o.targetId);
       if (!t || !t.alive) continue;
-      const slot = p.inventory.find((i) => i.itemId === o.weaponId && i.durability > 0);
+      const slot = p.inventory.find((i) => i.itemId === o.weaponId && weaponUsable(i));
       if (!slot) continue;
       const w = ITEM_MAP[o.weaponId];
       // Savunma, saldiri hasarini savunma degeri kadar azaltir; hasar 0'in altina inmez.
       const rawDef = this.defensePower(t);
-      const pierce = w.pierce ?? 0;
-      const effDef = Math.round(rawDef * (1 - pierce));
       const power = Math.round(w.power ?? 0);
-      const damage = Math.max(0, power - effDef);
+      const damage = Math.max(0, power - rawDef);
 
       // Savunma yapisi saldirinin hasarini alir (dayaniklilik = duvarin cani).
       // Dayaniklilik bitince savunma yikilir; listede kirik olarak kalir ve tamir edilebilir.
@@ -679,9 +704,9 @@ export class Room {
 
       t.hp = Math.max(MIN_HP, t.hp - damage);
       p.stats.attacks++;
+      p.lastAttackTurn = this.turn;
       if (damage === 0) t.stats.blocked++;
-      slot.durability -= 1;
-      if (slot.durability <= 0) p.inventory = p.inventory.filter((i) => i !== slot);
+      // Silahin dayanikliligi yok; eskimez.
 
       this.log.push({
         turn: this.turn,

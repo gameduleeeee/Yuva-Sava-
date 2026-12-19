@@ -3,7 +3,7 @@
 
 const ICONS = {
   tahta_kilic: "🗡️", demir_kilic: "🗡️", celik_kilic: "⚔️", mizrak: "🔱", yay: "🏹",
-  tabanca: "🔫", tufek: "🔫", agir_top: "💥",
+  tabanca: "🔫", tufek: "🔫", agir_top: "🔫",
   ahsap_cit: "🪵", tahta_duvar: "🧱", metal_tel: "🔗", tas_duvar: "🪨", demir_kapi: "🚪",
   beton_duvar: "🧊", kule: "🗼", guclu_kapi: "🚪", tuzak: "🕳️",
   degirmen: "🌀", firin: "🔥", ahir: "🐄",
@@ -742,7 +742,8 @@ function marketRow(it) {
   const full = (it.category === "defense" && it.defense
       ? y.defenses.some((d) => (d.maxDurability > 0 ? d.def?.defense ?? 0 : 0) >= it.defense)
       : it.category === "defense" && y.defenses.length >= S.limits.maxDefenses) ||
-    (it.category === "building" && y.buildings.some((b) => b.income >= it.income));
+    (it.category === "building" && y.buildings.some((b) => b.income >= it.income)) ||
+    (it.category === "weapon" && y.inventory.some((i) => usableWeapon(i) && (MARKET.items.find((d) => d.id === i.itemId)?.power ?? 0) >= it.power));
   return `<div class="mitem">
     <div class="mhead"><span class="micon">${icon(it.id, it.category)}</span><b>${esc(it.name)}</b></div>
     <div class="mstats">${stats.join(" · ")}</div>
@@ -768,7 +769,7 @@ function tabInventory() {
   return Object.entries(groups).map(([id, list]) => {
     const def = MARKET?.items.find((i) => i.id === id);
     const total = list.reduce((s, i) => s + i.durability, 0);
-    const unlimited = def?.category === "tool" && def.durability === 0;
+    const unlimited = def && def.durability === 0;
     return `<div class="item">
       <div class="icon">${icon(id, def?.category)}</div>
       <div class="grow">
@@ -859,18 +860,26 @@ function sheet(title, body, closeAct) {
   </div></div>`;
 }
 
+function usableWeapon(i) {
+  const d = MARKET?.items.find((x) => x.id === i.itemId);
+  return d?.category === "weapon" && (d.durability === 0 || i.durability > 0);
+}
+
 function modalAttack(t) {
   const y = S.you;
-  const weapons = y.inventory.filter((i) => i.durability > 0 && MARKET?.items.find((d) => d.id === i.itemId && d.category === "weapon"));
+  const weapons = y.inventory.filter((i) => usableWeapon(i));
   const already = y.orders.length > 0;
+  const nextAttack = y.attack?.nextTurn;
+  const cooldown = nextAttack && S.turn < nextAttack;
+  const blocked = already || !!cooldown;
   return sheet(`${t.name} yuvasına saldırı`, `
     ${already ? `<p class="tiny" style="color:var(--red)">Bu tur zaten bir emrin var; yeni emir için önce onu iptal et.</p>` : ""}
+    ${cooldown ? `<p class="tiny" style="color:var(--red)">Saldırı bekleme süresi dolmadı. Sonraki saldırı: ${nextAttack}. tur.</p>` : ""}
     ${weapons.length === 0 ? `<p class="tiny">Silahtan yok. Marketten silah al.</p>` : weapons.map((i) => {
       const def = MARKET.items.find((d) => d.id === i.itemId);
-      const blocked = already;
       return `<div class="pick" ${blocked ? "" : `data-act="pick-weapon" data-id="${i.itemId}"`} style="${blocked ? "opacity:.55" : ""}">
         <span style="font-size:20px">${icon(i.itemId, "weapon")}</span>
-        <div class="grow"><h4>${esc(def.name)}</h4><div class="tiny">güç ${def.power} · kalan ${i.durability}</div></div>
+        <div class="grow"><h4>${esc(def.name)}</h4><div class="tiny">güç ${def.power}</div></div>
         <span class="badge">seç</span>
       </div>`;
     }).join("")}`);
