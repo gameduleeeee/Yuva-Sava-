@@ -750,7 +750,8 @@ function marketRow(it) {
     (it.category === "tool" && !!it.stealPct && y.inventory.some((i) => {
       const d = MARKET.items.find((x) => x.id === i.itemId);
       return d?.category === "tool" && (d.stealPct ?? 0) >= it.stealPct;
-    }));
+    })) ||
+    (it.category === "defense" && !!it.safe && y.defenses.some((d) => d.maxDurability === 0 && (d.def?.safe ?? 0) >= it.safe));
   return `<div class="mitem">
     <div class="mhead"><span class="micon">${icon(it.id, it.category)}</span><b>${esc(it.name)}</b></div>
     <div class="mstats">${stats.join(" · ")}</div>

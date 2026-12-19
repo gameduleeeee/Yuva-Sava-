@@ -250,6 +250,13 @@ export class Room {
       if (item.defense <= bestOwned) return "Daha güçlü bir savunma yapın var.";
       p.defenses = p.defenses.filter((d) => d.maxDurability === 0);
     }
+    // Altin koruyan urunlerden sadece 1 tane olur: en yuksek koruyan gecerli.
+    // Dusuk veya esit korumali urun alinamaz; daha yuksegi alininca eskisi kalkar.
+    if (item.category === "defense" && item.safe) {
+      const bestSafe = Math.max(0, ...p.defenses.filter((d) => d.maxDurability === 0).map((d) => ITEM_MAP[d.itemId]?.safe ?? 0));
+      if (item.safe <= bestSafe) return "Daha yüksek altın koruyan ürünün var.";
+      p.defenses = p.defenses.filter((d) => d.maxDurability > 0);
+    }
     if (item.category === "defense" && !item.defense && p.defenses.length >= MAX_DEFENSES) return `En fazla ${MAX_DEFENSES} savunma yapısı kurabilirsin.`;
     // Sadece tek uretim binasi olur. Yuksek gelirli bina alinca eski bina cantadan cikar;
     // mevcut binadan dusuk veya esit gelirli bina alinamaz.
@@ -512,7 +519,8 @@ export class Room {
       this.repairDefense(p);
     } else if (p.money > 90 && Math.random() < 0.85) {
       const bestWall = Math.max(0, ...p.defenses.filter((d) => d.maxDurability > 0).map((d) => ITEM_MAP[d.itemId]?.defense ?? 0));
-      const opts = ITEMS.filter((i) => (i.category === "defense" ? !!i.defense && i.defense > bestWall : i.safe != null) && i.price <= p.money);
+      const bestSafe = Math.max(0, ...p.defenses.filter((d) => d.maxDurability === 0).map((d) => ITEM_MAP[d.itemId]?.safe ?? 0));
+      const opts = ITEMS.filter((i) => (i.category === "defense" ? (i.defense ? i.defense > bestWall : (i.safe ?? 0) > bestSafe) : false) && i.price <= p.money);
       if (opts.length) this.buy(p, this.randomOf(opts).id);
     }
 
@@ -731,7 +739,7 @@ export class Room {
       const pct = Math.max(...defs.map((d) => d.stealPct ?? 0));
       const hidden = defs.some((d) => d.hideRaid);
       // Kasalardaki altin korunur: soyulabilir para = altin - korunan kisim.
-      const safeMoney = t.defenses.reduce((s, d) => s + (ITEM_MAP[d.itemId]?.safe ?? 0), 0);
+      const safeMoney = Math.max(0, ...t.defenses.map((d) => ITEM_MAP[d.itemId]?.safe ?? 0));
       const stealable = Math.max(0, t.money - safeMoney);
       const amount = Math.min(Math.floor((stealable * pct) / 100), stealable);
 
