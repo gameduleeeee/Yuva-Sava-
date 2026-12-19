@@ -24,6 +24,7 @@ const ui = {
   modal: null,
   plantPlot: null,
   marketCat: "weapon",
+  pendingBuy: null, // satin alma istegi yoldayken buton kilitlenir
   raidTools: [],
   reveal: 0, // tur sonu olaylarindan kac tanesi gosterildi
   revealStart: 0,
@@ -65,6 +66,7 @@ function connect() {
       S = msg.state;
       S._recv = Date.now();
       ui.reconnect = 0;
+      ui.pendingBuy = null;
       localStorage.setItem("ys_code", S.code);
       if (S.phase === "lobby") ui.modal = null;
       if (S.phase === "resolve" && (prevPhase !== "resolve" || prevTurn !== S.turn)) {
@@ -81,6 +83,7 @@ function connect() {
       }
       render();
     } else if (msg.type === "error") {
+      ui.pendingBuy = null;
       toast(msg.message, true);
       if (/Oda artık yok|Oturum bulunamadı/.test(msg.message)) resetSession();
       if (/Oda bulunamadı/.test(msg.message)) resetSession();
@@ -754,7 +757,7 @@ function marketRow(it) {
     <div class="mdesc" title="${esc(it.desc)}">${esc(it.desc)}</div>
     <div class="mfoot">
       <span class="price">${money(it.price)} 💰</span>
-      <button class="small ${y.money >= it.price && !full && S.phase === "resolve" ? "primary" : ""}" data-act="buy" data-item="${it.id}" ${S.phase !== "resolve" || y.money < it.price || full ? "disabled" : ""}>Al</button>
+      <button class="small ${y.money >= it.price && !full && !ui.pendingBuy && S.phase === "resolve" ? "primary" : ""}" data-act="buy" data-item="${it.id}" ${S.phase !== "resolve" || y.money < it.price || full || ui.pendingBuy ? "disabled" : ""}>Al</button>
     </div>
   </div>`;
 }
@@ -1053,9 +1056,13 @@ document.addEventListener("click", (e) => {
       ensureMarket();
       render();
       break;
-    case "buy":
+    case "buy": {
+      if (ui.pendingBuy) return;
+      ui.pendingBuy = btn.dataset.item;
       send({ type: "buy", itemId: btn.dataset.item });
+      render();
       break;
+    }
     case "repair":
       send({ type: "repair" });
       break;
