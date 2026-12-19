@@ -119,10 +119,11 @@ export const ITEMS: ItemDef[] = [
   { id: "ahir", name: "Ahır", category: "building", price: 900, durability: 0, income: 120, desc: "Her tur +120 altın." },
 
   // --- SOYGUN EKIPMANLARI ---
-  { id: "maymuncuk", name: "Maymuncuk", category: "tool", price: 100, durability: 5, stealPct: 5, desc: "Hedefin altınının %5'ini çalar." },
-  { id: "tel_makasi", name: "Tel Kesme Makası", category: "tool", price: 190, durability: 5, stealPct: 10, desc: "Hedefin altınının %10'unu çalar." },
-  { id: "kocbasi", name: "Kapı Koçbaşı", category: "tool", price: 370, durability: 4, stealPct: 20, desc: "Hedefin altınının %20'sini çalar." },
-  { id: "kilit_seti", name: "Kilit Açma Seti", category: "tool", price: 750, durability: 4, stealPct: 40, desc: "Hedefin altınının %40'ını çalar." },
+  // Dayanikliligi 0 olan soygun ekipmani eskimez; sinirsiz kullanilir.
+  { id: "maymuncuk", name: "Maymuncuk", category: "tool", price: 100, durability: 0, stealPct: 5, desc: "Hedefin altınının %5'ini çalar." },
+  { id: "tel_makasi", name: "Tel Kesme Makası", category: "tool", price: 190, durability: 0, stealPct: 10, desc: "Hedefin altınının %10'unu çalar." },
+  { id: "kocbasi", name: "Kapı Koçbaşı", category: "tool", price: 370, durability: 0, stealPct: 20, desc: "Hedefin altınının %20'sini çalar." },
+  { id: "kilit_seti", name: "Kilit Açma Seti", category: "tool", price: 750, durability: 0, stealPct: 40, desc: "Hedefin altınının %40'ını çalar." },
   { id: "gizlilik", name: "Gizlilik Pelerini", category: "tool", price: 100, durability: 1, hideRaid: true, desc: "Soygunu gizler; kimin soyduğu günlükte görünmez." },
 
 

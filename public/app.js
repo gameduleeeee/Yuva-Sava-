@@ -768,11 +768,12 @@ function tabInventory() {
   return Object.entries(groups).map(([id, list]) => {
     const def = MARKET?.items.find((i) => i.id === id);
     const total = list.reduce((s, i) => s + i.durability, 0);
+    const unlimited = def?.category === "tool" && def.durability === 0;
     return `<div class="item">
       <div class="icon">${icon(id, def?.category)}</div>
       <div class="grow">
         <h4>${esc(def?.name || id)} <span class="tag">x${list.length}</span></h4>
-        <div class="tiny">kalan kullanım: ${total}</div>
+        <div class="tiny">${unlimited ? "dayanıklılığı yok" : `kalan kullanım: ${total}`}</div>
       </div>
     </div>`;
   }).join("") + `<p class="tiny center">Ekipmanlar kullanıldıkça dayanıklılık kaybeder.</p>`;
@@ -875,10 +876,14 @@ function modalAttack(t) {
     }).join("")}`);
 }
 
+function usableTool(i) {
+  const d = MARKET?.items.find((x) => x.id === i.itemId);
+  return d?.category === "tool" && (d.durability === 0 || i.durability > 0);
+}
+
 function defaultRaidPick() {
-  const inv = S.you.inventory.filter((i) => i.durability > 0);
   const def = (id) => MARKET?.items.find((d) => d.id === id);
-  const tools = inv.filter((i) => def(i.itemId)?.category === "tool");
+  const tools = S.you.inventory.filter((i) => usableTool(i));
   const best = tools.filter((i) => def(i.itemId).stealPct).sort((a, b) => def(b.itemId).stealPct - def(a.itemId).stealPct)[0];
   const pick = [];
   if (best) pick.push(best.itemId);
@@ -888,7 +893,7 @@ function defaultRaidPick() {
 
 function modalRaid(t) {
   const y = S.you;
-  const tools = y.inventory.filter((i) => i.durability > 0 && MARKET?.items.find((d) => d.id === i.itemId && d.category === "tool"));
+  const tools = y.inventory.filter((i) => usableTool(i));
   const already = y.orders.length > 0;
   const nextRaid = y.raid?.nextTurn;
   const cooldown = nextRaid && S.turn < nextRaid;
@@ -904,7 +909,7 @@ function modalRaid(t) {
       const info = [def.stealPct ? `%${def.stealPct} çalar` : "", def.hideRaid ? "soygunu gizler" : ""].filter(Boolean).join(" · ");
       return `<div class="pick ${on ? "on" : ""}" ${blocked ? "" : `data-act="pick-tool" data-id="${i.itemId}"`} ${blocked ? 'style="opacity:.55"' : ""}>
         <span style="font-size:20px">${icon(i.itemId, "tool")}</span>
-        <div class="grow"><h4>${esc(def.name)}</h4><div class="tiny">${info} · kalan ${i.durability}</div></div>
+        <div class="grow"><h4>${esc(def.name)}</h4><div class="tiny">${info}${def.durability === 0 ? "" : ` · kalan ${i.durability}`}</div></div>
         <span class="badge ${on ? "gold" : ""}">${on ? "seçili" : "+"}</span>
       </div>`;
     }).join("")}

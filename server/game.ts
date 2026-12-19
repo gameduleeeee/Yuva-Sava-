@@ -35,6 +35,13 @@ export interface OwnedItem {
   durability: number;
 }
 
+/** Eldeki esya kullanilabilir mi? Dayanikliligi 0 olan soygun ekipmani eskimez. */
+function toolUsable(i: OwnedItem) {
+  const d = ITEM_MAP[i.itemId];
+  if (!d || d.category !== "tool") return false;
+  return d.durability === 0 || i.durability > 0;
+}
+
 export interface Defense {
   itemId: string;
   durability: number;
@@ -375,7 +382,7 @@ export class Room {
     const ids = [...new Set(o.toolIds)].slice(0, MAX_RAID_TOOLS);
     if (ids.length === 0) return "En az bir soygun ekipmanı seç.";
     for (const id of ids) {
-      const owned = p.inventory.find((i) => i.itemId === id && i.durability > 0);
+      const owned = p.inventory.find((i) => i.itemId === id && toolUsable(i));
       if (!owned || ITEM_MAP[id].category !== "tool") return "Seçtiğin ekipmana sahip değilsin.";
     }
     const pct = Math.max(...ids.map((id) => ITEM_MAP[id].stealPct ?? 0));
@@ -497,7 +504,7 @@ export class Room {
       const opts = ITEMS.filter((i) => i.category === "weapon" && i.price <= p.money).sort((a, b) => b.power! - a.power!);
       if (opts.length) this.buy(p, opts[0].id);
     }
-    const tools = p.inventory.filter((i) => ITEM_MAP[i.itemId]?.category === "tool" && i.durability > 0);
+    const tools = p.inventory.filter((i) => toolUsable(i));
     if (tools.length < 2 && p.money > 120 && Math.random() < 0.5) {
       const opts = ITEMS.filter((i) => i.category === "tool" && i.price <= p.money - 100).sort((a, b) => (b.stealPct ?? 0) - (a.stealPct ?? 0));
       if (opts.length) this.buy(p, this.randomOf(opts.slice(0, 3)).id);
@@ -526,7 +533,7 @@ export class Room {
 
     // 7) saldiri veya 8) soygun
     const weapon = p.inventory.find((i) => ITEM_MAP[i.itemId]?.category === "weapon" && i.durability > 0);
-    const owned = p.inventory.filter((i) => ITEM_MAP[i.itemId]?.category === "tool" && i.durability > 0);
+    const owned = p.inventory.filter((i) => toolUsable(i));
     const roll = Math.random();
     if (weapon && roll < 0.55) {
       const t = this.randomOf(targets);
@@ -691,7 +698,7 @@ export class Room {
       const t = this.find(o.targetId);
       if (!t || !t.alive) continue;
       const owned = o.toolIds
-        .map((id) => ({ id, slot: p.inventory.find((i) => i.itemId === id && i.durability > 0) }))
+        .map((id) => ({ id, slot: p.inventory.find((i) => i.itemId === id && toolUsable(i)) }))
         .filter((x) => x.slot);
       if (owned.length === 0) continue;
       const defs = owned.map((x) => ITEM_MAP[x.id]);
@@ -704,6 +711,8 @@ export class Room {
       const amount = Math.min(Math.floor((stealable * pct) / 100), stealable);
 
       for (const x of owned) {
+        // Dayanikliligi olmayan soygun ekipmani (durability 0) harcanmaz.
+        if (x.slot!.durability <= 0) continue;
         x.slot!.durability -= 1;
         if (x.slot!.durability <= 0) p.inventory = p.inventory.filter((i) => i !== x.slot);
       }
