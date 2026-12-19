@@ -264,18 +264,18 @@ export class Room {
       if (item.power <= bestOwned) return "Daha güçlü bir silahın var.";
       p.inventory = p.inventory.filter((i) => ITEM_MAP[i.itemId]?.category !== "weapon");
     }
-    // Daha yuksek (veya esit) yuzdeli soygun esyasi alinca eski soygun esyalari cantadan cikar.
+    // Soygunda en yuksek yuzde gecerli: dusuk veya esit yuzdeli esya alinamaz,
+    // daha yuksek yuzdeli esya alinca eski soygun esyalari cantadan cikar.
     if (item.category === "tool" && item.stealPct) {
       const bestOwned = Math.max(
         0,
         ...p.inventory.map((i) => (ITEM_MAP[i.itemId]?.category === "tool" ? ITEM_MAP[i.itemId]?.stealPct ?? 0 : 0)),
       );
-      if (item.stealPct >= bestOwned) {
-        p.inventory = p.inventory.filter((i) => {
-          const d = ITEM_MAP[i.itemId];
-          return !(d?.category === "tool" && d.stealPct);
-        });
-      }
+      if (item.stealPct <= bestOwned) return "Daha yüksek yüzdeli soygun ekipmanın var.";
+      p.inventory = p.inventory.filter((i) => {
+        const d = ITEM_MAP[i.itemId];
+        return !(d?.category === "tool" && d.stealPct);
+      });
     }
     p.money -= item.price;
     if (item.category === "defense") {

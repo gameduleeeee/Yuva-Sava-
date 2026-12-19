@@ -743,7 +743,11 @@ function marketRow(it) {
       ? y.defenses.some((d) => (d.maxDurability > 0 ? d.def?.defense ?? 0 : 0) >= it.defense)
       : it.category === "defense" && y.defenses.length >= S.limits.maxDefenses) ||
     (it.category === "building" && y.buildings.some((b) => b.income >= it.income)) ||
-    (it.category === "weapon" && y.inventory.some((i) => usableWeapon(i) && (MARKET.items.find((d) => d.id === i.itemId)?.power ?? 0) >= it.power));
+    (it.category === "weapon" && y.inventory.some((i) => usableWeapon(i) && (MARKET.items.find((d) => d.id === i.itemId)?.power ?? 0) >= it.power)) ||
+    (it.category === "tool" && !!it.stealPct && y.inventory.some((i) => {
+      const d = MARKET.items.find((x) => x.id === i.itemId);
+      return d?.category === "tool" && (d.stealPct ?? 0) >= it.stealPct;
+    }));
   return `<div class="mitem">
     <div class="mhead"><span class="micon">${icon(it.id, it.category)}</span><b>${esc(it.name)}</b></div>
     <div class="mstats">${stats.join(" · ")}</div>
