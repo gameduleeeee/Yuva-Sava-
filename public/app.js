@@ -25,6 +25,8 @@ const ui = {
   plantPlot: null,
   marketCat: "weapon",
   pendingBuy: null, // satin alma istegi yoldayken buton kilitlenir
+  msgTo: null, // mesaj panelinde secili oyuncu
+  msgText: "", // yazilan mesaj
   raidTools: [],
   reveal: 0, // tur sonu olaylarindan kac tanesi gosterildi
   revealStart: 0,
@@ -114,6 +116,8 @@ function resetSession(keepName) {
   ui.plantPlot = null;
   ui.sub = null;
   ui.yuvaPanel = null;
+  ui.msgTo = null;
+  ui.msgText = "";
   if (!keepName) ui.code = "";
   render();
 }
@@ -389,6 +393,7 @@ function yuvaPanel(y) {
       <div class="row" style="gap:4px">
         <button class="small grow" data-act="ypanel" data-panel="defense">🛡️ Savunma</button>
         <button class="small grow" data-act="ypanel" data-panel="building">🏭 Üretim</button>
+        <button class="small grow" data-act="ypanel" data-panel="message">💬 Mesaj</button>
       </div>
     </div>`;
   }
@@ -402,6 +407,28 @@ function yuvaPanel(y) {
       ${y.defenses.filter((d) => d.maxDurability > 0 && d.durability <= 0).map((d) => savunmaRepairRow(d)).join("")}
       <div class="spacer"></div>
       <button class="small full" data-act="goMarket" data-cat="defense">🛡️ Market → Savunma</button>
+    </div>`;
+  }
+  if (ui.yuvaPanel === "message") {
+    const others = S.players.filter((p) => p.id !== y.id);
+    const sel = others.find((p) => p.id === ui.msgTo);
+    const msgs = sel ? (S.messages || []).filter((m) => (m.fromId === y.id && m.toId === sel.id) || (m.fromId === sel.id && m.toId === y.id)) : [];
+    const nameOf = (id) => S.players.find((p) => p.id === id)?.name || "?";
+    return `<div class="vpanel">
+      <div class="row between"><b>💬 Mesaj</b>${close}</div>
+      <p class="tiny">Özel mesajı sadece sen ve karşındaki oyuncu görür.</p>
+      ${others.length === 0 ? `<p class="tiny">Mesaj atacak başka oyuncu yok.</p>` : `<div class="chips">
+        ${others.map((p) => `<button class="small ${sel?.id === p.id ? "primary" : ""}" data-act="msgto" data-id="${p.id}">${p.isBot ? "🤖 " : ""}${esc(p.name)}</button>`).join("")}
+      </div>`}
+      ${sel ? `<div class="spacer"></div>
+        <div style="max-height:170px;overflow-y:auto">
+          ${msgs.length === 0 ? `<p class="tiny">Henüz mesaj yok.</p>` : msgs.map((m) => `<div class="logline ${m.fromId === y.id ? "iyi" : "bilgi"}"><span class="tiny">T${m.turn}</span><span>${m.fromId === y.id ? "Sen" : esc(nameOf(m.fromId))}: ${esc(m.text)}</span></div>`).join("")}
+        </div>
+        <div class="spacer"></div>
+        <div class="row" style="gap:4px">
+          <input class="grow" maxlength="300" placeholder="Mesaj yaz..." value="${esc(ui.msgText)}" data-model="msgText" />
+          <button class="small primary" data-act="sendmsg">Gönder</button>
+        </div>` : `<p class="tiny">Mesaj yazmak için bir oyuncu seç.</p>`}
     </div>`;
   }
   return `<div class="vpanel">
@@ -1097,6 +1124,20 @@ document.addEventListener("click", (e) => {
       ui.modal = { kind: btn.dataset.kind, targetId: btn.dataset.id };
       ui.raidTools = btn.dataset.kind === "raid" ? defaultRaidPick() : [];
       ensureMarket();
+      render();
+      break;
+    }
+    case "msgto":
+      ui.msgTo = btn.dataset.id;
+      ui.msgText = "";
+      render();
+      break;
+    case "sendmsg": {
+      const text = (ui.msgText || "").trim();
+      if (!ui.msgTo) return toast("Kime mesaj yazacağını seç.", true);
+      if (!text) return toast("Bir mesaj yaz.", true);
+      send({ type: "message", toId: ui.msgTo, text });
+      ui.msgText = "";
       render();
       break;
     }

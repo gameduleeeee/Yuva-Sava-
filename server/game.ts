@@ -94,6 +94,13 @@ export interface LogEntry {
   to?: string; // sadece bu oyuncuya gorunur
 }
 
+export interface PrivateMessage {
+  turn: number;
+  fromId: string;
+  toId: string;
+  text: string;
+}
+
 export type Phase = "lobby" | "prep" | "resolve" | "ended";
 
 export class Room {
@@ -105,6 +112,7 @@ export class Room {
   duration = 30;
   endsAt = 0;
   log: LogEntry[] = [];
+  messages: PrivateMessage[] = [];
   scores: { name: string; score: number; house: string; alive: boolean; winner: boolean }[] | null = null;
   winner: string | null = null;
   private turnOrders: { playerId: string; order: Order }[] = [];
@@ -788,6 +796,18 @@ export class Room {
       // Sadece soyan oyuncu gorur: kac altin caldigi.
       this.log.push({ turn: this.turn, text: `Soygunda ${t.name} yuvasından ${amount} altın çaldın.`, kind: "iyi", to: p.id });
     }
+  }
+
+  /** Ozel mesaj: sadece gonderen ve alan gorur. */
+  sendMessage(p: Player, toId: string, raw: unknown): string | null {
+    const t = this.find(toId);
+    if (!t) return "Oyuncu bulunamadı.";
+    if (t.id === p.id) return "Kendine mesaj gönderemezsin.";
+    const text = String(raw ?? "").trim().slice(0, 300);
+    if (!text) return "Mesaj boş olamaz.";
+    this.messages.push({ turn: this.turn, fromId: p.id, toId: t.id, text });
+    if (this.messages.length > 300) this.messages = this.messages.slice(-300);
+    return null;
   }
 
   nextTurn(): boolean {
