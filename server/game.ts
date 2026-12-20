@@ -687,6 +687,10 @@ export class Room {
     }
 
     // 3) SALDIRI
+    // Ayni turda bir hedefe yapilan tum saldirilar toplanir.
+    // Toplam saldiri gucu savunma yapisinin dayanikliligini azaltir.
+    // Savunma degerini asan kisim yuva canini azaltir.
+    const hits = new Map<string, { target: Player; total: number; attackers: Player[] }>();
     for (const { playerId, order } of pick("attack")) {
       const p = this.find(playerId);
       if (!p || !p.alive) continue;
@@ -696,34 +700,39 @@ export class Room {
       const slot = p.inventory.find((i) => i.itemId === o.weaponId && weaponUsable(i));
       if (!slot) continue;
       const w = ITEM_MAP[o.weaponId];
-      // Savunma, saldiri hasarini savunma degeri kadar azaltir; hasar 0'in altina inmez.
-      const rawDef = this.defensePower(t);
       const power = Math.round(w.power ?? 0);
-      const damage = Math.max(0, power - rawDef);
-
-      // Savunma yapisi saldirinin hasarini alir (dayaniklilik = duvarin cani).
-      // Dayaniklilik bitince savunma yikilir; listede kirik olarak kalir ve tamir edilebilir.
-      // Kasalarin dayanikliligi yok; hasar almaz.
-      const structures = t.defenses
-        .filter((d) => d.maxDurability > 0 && d.durability > 0)
-        .sort((a, b) => (ITEM_MAP[b.itemId]?.defense ?? 0) - (ITEM_MAP[a.itemId]?.defense ?? 0));
-      if (structures.length > 0 && damage > 0) {
-        const s = structures[0];
-        s.durability = Math.max(0, s.durability - damage);
-        if (s.durability <= 0) s.brokenTurn = this.turn;
-      }
-
-      t.hp = Math.max(MIN_HP, t.hp - damage);
+      const agg = hits.get(t.id) ?? { target: t, total: 0, attackers: [] as Player[] };
+      agg.total += power;
+      agg.attackers.push(p);
+      hits.set(t.id, agg);
       p.stats.attacks++;
       p.lastAttackTurn = this.turn;
-      if (damage === 0) t.stats.blocked++;
       // Silahin dayanikliligi yok; eskimez.
-
       this.log.push({
         turn: this.turn,
         text: `${p.name}, ${t.name} yuvasına saldırdı.`,
         kind: "kotu",
       });
+    }
+    for (const { target: t, total, attackers } of hits.values()) {
+      // Savunma degeri toplam saldiriyi savunma degeri kadar azaltir; hasar 0'in altina inmez.
+      const rawDef = this.defensePower(t);
+      const hpDamage = Math.max(0, total - rawDef);
+
+      // Savunma yapisi toplam saldiri gucu kadar dayaniklilik kaybeder.
+      // Dayaniklilik bitince savunma yikilir; listede kirik olarak kalir ve tamir edilebilir.
+      // Kasalarin dayanikliligi yok; hasar almaz.
+      const structures = t.defenses
+        .filter((d) => d.maxDurability > 0 && d.durability > 0)
+        .sort((a, b) => (ITEM_MAP[b.itemId]?.defense ?? 0) - (ITEM_MAP[a.itemId]?.defense ?? 0));
+      if (structures.length > 0) {
+        const s = structures[0];
+        s.durability = Math.max(0, s.durability - total);
+        if (s.durability <= 0) s.brokenTurn = this.turn;
+      }
+
+      t.hp = Math.max(MIN_HP, t.hp - hpDamage);
+      if (hpDamage === 0) t.stats.blocked += attackers.length;
     }
 
     // 4) SOYGUN
