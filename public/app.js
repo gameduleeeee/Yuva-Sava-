@@ -696,7 +696,7 @@ function tabTarla() {
     </div>
     <div class="card">
       <div class="row between"><h3>Tarla</h3><span class="tiny">${y.plots.length}/${y.maxPlots} tarla</span></div>
-      <p class="tiny">${eco ? "Bir tarlaya dokun: boşsa ekin seç, ekilmişse hasat et. Ya da aşağıdan tohumu tut, tarlaların üzerine sürükle." : S.phase === "resolve" ? "Yuvan yıkıldı; tarla işlemi yapamazsın." : "Ekin ekme ve hasat tur sonu bekleme süresinde yapılır (Hazır'a basmadan önce)."}</p>
+      <p class="tiny">${eco ? "Bir tarlaya dokun: boşsa ekin seç, ekilmişse hasat et. Ya da tohumu tutup tarlaların üzerine sürükle; hazır ekinlerin üzerinden sürükleyerek de hasat et." : S.phase === "resolve" ? "Yuvan yıkıldı; tarla işlemi yapamazsın." : "Ekin ekme ve hasat tur sonu bekleme süresinde yapılır (Hazır'a basmadan önce)."}</p>
       <div class="plots" style="margin-top:6px">${y.plots.map((_, i) => plotCell(y, i)).join("")}</div>
       <div class="spacer"></div>
       ${plotMarketRow()}
@@ -707,7 +707,7 @@ function tabTarla() {
           <span class="sicon">${c.icon}</span><b>${esc(c.name)}</b><span class="tiny">${money(c.cost)} 💰 → ${money(c.value)}</span>
         </div>`).join("")}
       </div>
-      <p class="tiny">Tohumu tutup boş tarlaların üzerinde gezdir: geçtiğin her tarlaya ekilir (her tarla için tohum ücreti ödenir). Tek tek ek için tarlaya dokun.</p>
+      <p class="tiny">Tohumu tutup boş tarlaların üzerinde gezdir: geçtiğin her tarlaya ekilir (her tarla için tohum ücreti ödenir). Hasat için hazır (HASAT yazan) ekinlerin üzerinden parmağını sürükle. Tek tek işlem için tarlaya dokun.</p>
     </div>
     <p class="tiny center">Ekin ekildikten sonraki tur hasat edilebilir. Hasat edince ürünün satış değeri kadar altın kazanırsın.</p>`;
 }
@@ -1078,6 +1078,59 @@ document.addEventListener("pointermove", (e) => {
 document.addEventListener("pointerup", endSeedDrag);
 document.addEventListener("pointercancel", endSeedDrag);
 
+/* ---------------- hasat surukle-birak ---------------- */
+/* Hazir ekini basili tutup diger hazir ekinlerin uzerinde gezdirince hepsini hasat eder. */
+let harvestDrag = null;
+let suppressHarvestClick = false;
+function endHarvestDrag(e) {
+  if (!harvestDrag) return;
+  if (e && e.pointerId !== undefined && e.pointerId !== harvestDrag.pointerId) return;
+  if (harvestDrag.ghost) harvestDrag.ghost.remove();
+  try { document.documentElement.releasePointerCapture(harvestDrag.pointerId); } catch {}
+  if (harvestDrag.started) suppressHarvestClick = true;
+  harvestDrag = null;
+}
+
+document.addEventListener("pointerdown", (e) => {
+  const cell = e.target.closest && e.target.closest('.plot[data-act="harvest"]');
+  if (!cell) return;
+  if (!S || S.phase !== "resolve" || !S.you.alive) return;
+  const idx = Number(cell.dataset.plot);
+  const p = S.you.plots[idx];
+  if (!p || S.turn < p.readyTurn) return;
+  e.preventDefault();
+  suppressHarvestClick = false;
+  try { document.documentElement.setPointerCapture(e.pointerId); } catch {}
+  harvestDrag = { pointerId: e.pointerId, sx: e.clientX, sy: e.clientY, started: false, ghost: null, done: new Set() };
+});
+
+document.addEventListener("pointermove", (e) => {
+  if (!harvestDrag || e.pointerId !== harvestDrag.pointerId) return;
+  if (!harvestDrag.started) {
+    if (Math.hypot(e.clientX - harvestDrag.sx, e.clientY - harvestDrag.sy) < 8) return;
+    harvestDrag.started = true;
+    const g = document.createElement("div");
+    g.className = "dragghost";
+    g.innerHTML = `<span>🧺</span><span>Hasat</span>`;
+    document.body.appendChild(g);
+    harvestDrag.ghost = g;
+  }
+  harvestDrag.ghost.style.left = e.clientX + "px";
+  harvestDrag.ghost.style.top = e.clientY + "px";
+  const under = document.elementFromPoint(e.clientX, e.clientY);
+  const cell = under && under.closest ? under.closest('.plot[data-act="harvest"]') : null;
+  if (!cell || !S || S.phase !== "resolve" || !S.you.alive) return;
+  const idx = Number(cell.dataset.plot);
+  if (harvestDrag.done.has(idx)) return;
+  const p = S.you.plots[idx];
+  if (!p || S.turn < p.readyTurn) return;
+  harvestDrag.done.add(idx);
+  send({ type: "harvest", plot: idx });
+});
+
+document.addEventListener("pointerup", endHarvestDrag);
+document.addEventListener("pointercancel", endHarvestDrag);
+
 /* ---------------- tiklama ---------------- */
 document.addEventListener("input", (e) => {
   const t = e.target;
@@ -1220,6 +1273,7 @@ document.addEventListener("click", (e) => {
       render();
       break;
     case "harvest":
+      if (suppressHarvestClick) { suppressHarvestClick = false; break; }
       send({ type: "harvest", plot: Number(btn.dataset.plot) });
       break;
     case "open": {
