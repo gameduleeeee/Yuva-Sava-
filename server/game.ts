@@ -649,9 +649,12 @@ export class Room {
       if (item.heal) {
         const before = t.hp;
         t.hp = Math.min(this.maxHp(t), t.hp + item.heal);
-        if (t.hp > before) {
+        const healed = t.hp - before;
+        if (healed > 0) {
           used = true;
           this.log.push({ turn: this.turn, text: `${p.name}, ${t.name} oyuncusuna yardım etti.`, kind: "iyi" });
+          // Sadece yardim alan oyuncu gorur: kac can geldigi.
+          this.log.push({ turn: this.turn, text: `Bir arkadaşın sana ${healed} can verdi.`, kind: "iyi", to: t.id });
         }
       } else if (item.repairPct) {
         const damaged = t.defenses
@@ -733,6 +736,8 @@ export class Room {
 
       t.hp = Math.max(MIN_HP, t.hp - hpDamage);
       if (hpDamage === 0) t.stats.blocked += attackers.length;
+      // Sadece saldiri alan oyuncu gorur: aldigi hasar (kaynagi yazilmaz).
+      if (hpDamage > 0) this.log.push({ turn: this.turn, text: `Yuvan ${hpDamage} hasar aldı.`, kind: "kotu", to: t.id });
     }
 
     // 4) SOYGUN
@@ -771,6 +776,8 @@ export class Room {
         t.stats.lost += amount;
         const dmg = Math.round(6 + pct * 0.2);
         t.hp = Math.max(MIN_HP, t.hp - dmg);
+        // Sadece soyulan oyuncu gorur: aldigi hasar (kaynagi yazilmaz).
+        this.log.push({ turn: this.turn, text: `Yuvan ${dmg} hasar aldı.`, kind: "kotu", to: t.id });
       }
       this.log.push({
         turn: this.turn,
@@ -778,6 +785,8 @@ export class Room {
         text: hidden ? `${t.name} yuvası soyuldu.` : `${p.name}, ${t.name} yuvasını soydu.`,
         kind: "kotu",
       });
+      // Sadece soyan oyuncu gorur: kac altin caldigi.
+      this.log.push({ turn: this.turn, text: `Soygunda ${t.name} yuvasından ${amount} altın çaldın.`, kind: "iyi", to: p.id });
     }
   }
 
