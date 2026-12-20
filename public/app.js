@@ -152,20 +152,21 @@ function render() {
   }
   if (S.phase === "lobby") {
     app.className = "";
-    app.innerHTML = screenLobby() + chatWidget();
+    app.innerHTML = screenLobby() + chatWidget(true);
     scrollChat();
     return;
   }
   // Tur sonu sahnesi: tam ekran olay akisi
   if (S.phase === "resolve" && ui.turnScene) {
     app.className = "";
-    app.innerHTML = screenTurnScene() + chatWidget();
+    app.innerHTML = screenTurnScene() + chatWidget(true);
     scrollChat();
     return;
   }
   // Yuvam ana sayfasi ekrani tamamen kaplasin
   app.className = ui.tab === "yuva" && !ui.sub ? "yfill" : "";
-  app.innerHTML = screenGame() + chatWidget();
+  // Köy ekranında sohbet düğmesi haritanın sağ altındadır; diğer sekmelerde yüzen düğme görünür.
+  app.innerHTML = screenGame() + chatWidget(!(ui.tab === "yuva" && !ui.sub));
   scrollChat();
   tick();
 }
@@ -175,20 +176,20 @@ function scrollChat() {
   if (cl) cl.scrollTop = cl.scrollHeight;
 }
 
-/* Ortak sohbet: ekranin sag altinda, odadaki herkes gorur. */
-function chatWidget() {
+/* Köy sohbeti: herkesin gordugu ortak sohbet; acikken ekranin sag altinda durur. */
+function chatWidget(showFab) {
   if (!S) return "";
   const msgs = S.chat || [];
   if (!ui.chatOpen) {
-    return `<button class="chatfab" data-act="chat-toggle">💬 Ortak sohbet</button>`;
+    return showFab ? `<button class="chatfab" data-act="chat-toggle">💬 Köy Sohbeti</button>` : "";
   }
   return `<div class="chatbox">
-    <div class="chathead"><b>💬 Ortak sohbet</b><button class="small ghost" data-act="chat-toggle">✕</button></div>
+    <div class="chathead"><b>💬 Köy Sohbeti</b><button class="small ghost" data-act="chat-toggle">✕</button></div>
     <div class="chatlist" id="chatlist">
-      ${msgs.length === 0 ? `<p class="tiny">Henüz mesaj yok. Herkesin göreceği bir mesaj yaz.</p>` : msgs.map((m) => `<div class="chatline"><b>${esc(m.name)}</b>${m.fromId === S.you.id ? " (sen)" : ""}: ${esc(m.text)}</div>`).join("")}
+      ${msgs.length === 0 ? `<p class="tiny">Henüz mesaj yok. Köydeki herkesin göreceği bir mesaj yaz.</p>` : msgs.map((m) => `<div class="chatline"><b>${esc(m.name)}</b>${m.fromId === S.you.id ? " (sen)" : ""}: ${esc(m.text)}</div>`).join("")}
     </div>
     <div class="row" style="gap:4px">
-      <input class="grow" maxlength="300" placeholder="Herkese yaz..." value="${esc(ui.chatText)}" data-model="chatText" />
+      <input class="grow" maxlength="300" placeholder="Köy halkına yaz..." value="${esc(ui.chatText)}" data-model="chatText" />
       <button class="small primary" data-act="chat-send">Gönder</button>
     </div>
   </div>`;
@@ -596,6 +597,12 @@ function svgNeighbor(p, cx, by, above) {
   </g>`;
 }
 
+/* Köy sohbeti düğmesi: haritanın sağ alt köşesinde. */
+function svgChat() {
+  const cx = 405, cy = 652;
+  return `<g data-act="chat-toggle" style="cursor:pointer">${svgLabel(cx, cy, "💬 Köy Sohbeti", "rgba(48,32,72,.94)")}</g>`;
+}
+
 /* Market, Canta ve Gunluk binalari */
 function svgService(cx, by, kind) {
   if (kind === "market") return `<g filter="url(#vdrop)">${spr("market", 80, cx, by)}</g>${svgLabel(cx, by + 24, "🛒 Market")}`;
@@ -639,6 +646,7 @@ function villageMapSvg(y) {
     ${svgWalls(y)}
     ${svgFields(y)}
     ${bs.map((b, i) => `<g data-act="ypanel" data-panel="building" filter="url(#vdrop)">${svgBuilding(bpos[i][0], bpos[i][1], b.id)}</g>`).join("")}
+    ${svgChat()}
     <g data-act="ypanel" data-panel="house" filter="url(#vdrop)">${svgHouse(y.tier)}</g>
     <rect x="10" y="10" width="500" height="680" rx="30" fill="none" stroke="#8a5f34" stroke-width="16"/>
     <rect x="10" y="10" width="500" height="680" rx="30" fill="none" stroke="#c08a52" stroke-width="8" stroke-dasharray="10 8"/>
