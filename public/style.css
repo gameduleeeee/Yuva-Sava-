@@ -316,6 +316,23 @@ input:focus, select:focus { outline: 2px solid var(--purple); outline-offset: 0;
 .pick.on { border-color: var(--gold); background: #33283f; }
 .pick .grow h4 { font-size: 13.5px; margin: 0; }
 
+/* ---------- tohumlar (surukle-birak) ---------- */
+.seeds { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 6px; }
+.seed {
+  flex: 0 0 auto; min-width: 96px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 8px 10px; background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab;
+}
+.seed:active { border-color: var(--gold); }
+.seed .sicon { font-size: 22px; line-height: 1.1; }
+.seed b { font-size: 12px; }
+.dragghost {
+  position: fixed; z-index: 100; pointer-events: none; transform: translate(-50%, -50%);
+  display: flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 12px;
+  background: var(--card2); border: 1px solid var(--gold); font-weight: 700; font-size: 13px;
+  box-shadow: 0 6px 16px rgba(0,0,0,.5);
+}
+
 /* ---------- ortak sohbet (sag alt) ---------- */
 .chatfab {
   position: fixed; right: 12px; bottom: 84px; z-index: 35;

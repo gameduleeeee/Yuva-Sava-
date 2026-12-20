@@ -116,6 +116,8 @@ function resetSession(keepName) {
   ui.modal = null;
   ui.plantPlot = null;
   ui.sub = null;
+  if (seedDrag && seedDrag.ghost) seedDrag.ghost.remove();
+  seedDrag = null;
   ui.yuvaPanel = null;
   ui.msgText = "";
   if (!keepName) ui.code = "";
@@ -694,10 +696,18 @@ function tabTarla() {
     </div>
     <div class="card">
       <div class="row between"><h3>Tarla</h3><span class="tiny">${y.plots.length}/${y.maxPlots} tarla</span></div>
-      <p class="tiny">${eco ? "Bir tarlaya dokun: boşsa ekin seç, ekilmişse hasat et." : S.phase === "resolve" ? "Yuvan yıkıldı; tarla işlemi yapamazsın." : "Ekin ekme ve hasat tur sonu bekleme süresinde yapılır (Hazır'a basmadan önce)."}</p>
+      <p class="tiny">${eco ? "Bir tarlaya dokun: boşsa ekin seç, ekilmişse hasat et. Ya da aşağıdan tohumu tut, tarlaların üzerine sürükle." : S.phase === "resolve" ? "Yuvan yıkıldı; tarla işlemi yapamazsın." : "Ekin ekme ve hasat tur sonu bekleme süresinde yapılır (Hazır'a basmadan önce)."}</p>
       <div class="plots" style="margin-top:6px">${y.plots.map((_, i) => plotCell(y, i)).join("")}</div>
       <div class="spacer"></div>
       ${plotMarketRow()}
+      <div class="spacer"></div>
+      <div class="row between"><b>🌱 Tohumlar</b><span class="tiny">sürükle veya tarlaya dokun</span></div>
+      <div class="seeds">
+        ${y.cropList.map((c) => `<div class="seed" data-seed="${c.id}">
+          <span class="sicon">${c.icon}</span><b>${esc(c.name)}</b><span class="tiny">${money(c.cost)} 💰 → ${money(c.value)}</span>
+        </div>`).join("")}
+      </div>
+      <p class="tiny">Tohumu tutup boş tarlaların üzerinde gezdir: geçtiğin her tarlaya ekilir (her tarla için tohum ücreti ödenir). Tek tek ek için tarlaya dokun.</p>
     </div>
     <p class="tiny center">Ekin ekildikten sonraki tur hasat edilebilir. Hasat edince ürünün satış değeri kadar altın kazanırsın.</p>`;
 }
@@ -1014,6 +1024,59 @@ function modalHelp(t) {
       </div>`;
     }).join("")}`);
 }
+
+/* ---------------- tohum surukle-birak ---------------- */
+/* Tohumu basili tutup bos tarlalarin uzerinde gezdirince gectigi tarlalara eker. */
+let seedDrag = null;
+function endSeedDrag(e) {
+  if (!seedDrag) return;
+  if (e && e.pointerId !== undefined && e.pointerId !== seedDrag.pointerId) return;
+  if (seedDrag.ghost) seedDrag.ghost.remove();
+  try { document.documentElement.releasePointerCapture(seedDrag.pointerId); } catch {}
+  seedDrag = null;
+}
+
+document.addEventListener("pointerdown", (e) => {
+  const seed = e.target.closest && e.target.closest("[data-seed]");
+  if (!seed) return;
+  if (!S || S.phase !== "resolve" || !S.you.alive) return;
+  const crop = S.you.cropList.find((c) => c.id === seed.dataset.seed);
+  if (!crop) return;
+  e.preventDefault();
+  try { document.documentElement.setPointerCapture(e.pointerId); } catch {}
+  seedDrag = { cropId: crop.id, crop, pointerId: e.pointerId, sx: e.clientX, sy: e.clientY, started: false, ghost: null, planted: new Set(), warned: false };
+});
+
+document.addEventListener("pointermove", (e) => {
+  if (!seedDrag || e.pointerId !== seedDrag.pointerId) return;
+  if (!seedDrag.started) {
+    if (Math.hypot(e.clientX - seedDrag.sx, e.clientY - seedDrag.sy) < 8) return;
+    seedDrag.started = true;
+    const g = document.createElement("div");
+    g.className = "dragghost";
+    g.innerHTML = `<span>${seedDrag.crop.icon}</span><span>${esc(seedDrag.crop.name)}</span>`;
+    document.body.appendChild(g);
+    seedDrag.ghost = g;
+  }
+  seedDrag.ghost.style.left = e.clientX + "px";
+  seedDrag.ghost.style.top = e.clientY + "px";
+  const under = document.elementFromPoint(e.clientX, e.clientY);
+  const cell = under && under.closest ? under.closest('.plot[data-act="plot"]') : null;
+  if (!cell || !S || S.phase !== "resolve") return;
+  const idx = Number(cell.dataset.plot);
+  if (seedDrag.planted.has(idx)) return;
+  const y = S.you;
+  if (!y.alive || !Number.isInteger(idx) || y.plots[idx] !== null) return;
+  if (y.money < seedDrag.crop.cost) {
+    if (!seedDrag.warned) { seedDrag.warned = true; toast("Yeterli altın yok.", true); }
+    return;
+  }
+  seedDrag.planted.add(idx);
+  send({ type: "plant", plot: idx, cropId: seedDrag.cropId });
+});
+
+document.addEventListener("pointerup", endSeedDrag);
+document.addEventListener("pointercancel", endSeedDrag);
 
 /* ---------------- tiklama ---------------- */
 document.addEventListener("input", (e) => {
