@@ -676,10 +676,13 @@ export class Room {
       if (slot.durability <= 0) p.inventory = p.inventory.filter((i) => i !== slot);
     }
 
-    // 2) EKONOMI: uretim geliri, can yenilenmesi
+    // 2) EKONOMI: uretim geliri
+    // Bu tur saldiriya ugrayan oyuncunun cani yenilenmez; saldiri cani asla artirmaz.
+    const attackedIds = new Set(pick("attack").map((x) => (x.order as AttackOrder).targetId));
     for (const p of this.players) {
       if (!p.alive) continue;
       p.money += this.economy(p);
+      if (attackedIds.has(p.id)) continue;
       p.hp = Math.min(this.maxHp(p), p.hp + Math.round(this.maxHp(p) * REGEN_RATE));
     }
 
