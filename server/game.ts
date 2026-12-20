@@ -101,6 +101,13 @@ export interface PrivateMessage {
   text: string;
 }
 
+export interface ChatMessage {
+  turn: number;
+  fromId: string;
+  name: string;
+  text: string;
+}
+
 export type Phase = "lobby" | "prep" | "resolve" | "ended";
 
 export class Room {
@@ -113,6 +120,7 @@ export class Room {
   endsAt = 0;
   log: LogEntry[] = [];
   messages: PrivateMessage[] = [];
+  chat: ChatMessage[] = [];
   scores: { name: string; score: number; house: string; alive: boolean; winner: boolean }[] | null = null;
   winner: string | null = null;
   private turnOrders: { playerId: string; order: Order }[] = [];
@@ -807,6 +815,15 @@ export class Room {
     if (!text) return "Mesaj boş olamaz.";
     this.messages.push({ turn: this.turn, fromId: p.id, toId: t.id, text });
     if (this.messages.length > 300) this.messages = this.messages.slice(-300);
+    return null;
+  }
+
+  /** Ortak sohbet: odadaki herkes gorur. */
+  sendChat(p: Player, raw: unknown): string | null {
+    const text = String(raw ?? "").trim().slice(0, 300);
+    if (!text) return "Mesaj boş olamaz.";
+    this.chat.push({ turn: this.turn, fromId: p.id, name: p.name, text });
+    if (this.chat.length > 100) this.chat = this.chat.slice(-100);
     return null;
   }
 

@@ -316,6 +316,25 @@ input:focus, select:focus { outline: 2px solid var(--purple); outline-offset: 0;
 .pick.on { border-color: var(--gold); background: #33283f; }
 .pick .grow h4 { font-size: 13.5px; margin: 0; }
 
+/* ---------- ortak sohbet (sag alt) ---------- */
+.chatfab {
+  position: fixed; right: 12px; bottom: 84px; z-index: 35;
+  min-height: 44px; padding: 8px 14px; border-radius: 22px;
+  background: var(--card2); border: 1px solid var(--purple); color: var(--text);
+  font-weight: 700; font-size: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.4);
+}
+.chatbox {
+  position: fixed; right: 12px; bottom: 84px; z-index: 36;
+  width: min(320px, calc(100vw - 24px));
+  background: var(--bg2); border: 1px solid var(--purple); border-radius: 14px;
+  padding: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.5);
+}
+.chathead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 13.5px; }
+.chatlist { max-height: 190px; overflow-y: auto; margin-bottom: 6px; display: flex; flex-direction: column; gap: 4px; }
+.chatline { font-size: 12.5px; line-height: 1.35; background: var(--card); border-radius: 9px; padding: 5px 8px; word-break: break-word; }
+.chatline b { color: var(--gold); }
+.chatbox input { min-height: 38px; padding: 8px 10px; }
+
 /* ---------- toast / sonuc ---------- */
 .toast {
   position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%) translateY(20px);

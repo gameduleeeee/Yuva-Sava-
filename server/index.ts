@@ -71,6 +71,7 @@ function stateFor(room: Room, me: Player) {
     readyInfo: room.readyInfo(),
     log: room.log.filter((l) => !l.to || l.to === me.id).slice(-40),
     messages: room.messages.filter((m) => m.fromId === me.id || m.toId === me.id).slice(-100),
+    chat: room.chat.slice(-50),
     scores: room.scores,
     limits: { maxDefenses: MAX_DEFENSES, maxBuildings: MAX_BUILDINGS, maxPlots: MAX_PLOTS, plotPrice: PLOT_PRICE },
   };
@@ -283,6 +284,9 @@ function handle(ws: any, socketId: string, msg: any) {
       return;
     case "message":
       if (fail(room.sendMessage(me, String(msg.toId), msg.text))) broadcast(room);
+      return;
+    case "chat":
+      if (fail(room.sendChat(me, msg.text))) broadcast(room);
       return;
     case "ready": {
       if (!fail(room.markReady(me))) return;

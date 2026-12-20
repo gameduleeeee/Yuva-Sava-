@@ -26,6 +26,8 @@ const ui = {
   marketCat: "weapon",
   pendingBuy: null, // satin alma istegi yoldayken buton kilitlenir
   msgText: "", // yazilan mesaj
+  chatOpen: false, // ortak sohbet kutusu acik mi
+  chatText: "", // ortak sohbete yazilan
   raidTools: [],
   reveal: 0, // tur sonu olaylarindan kac tanesi gosterildi
   revealStart: 0,
@@ -150,19 +152,46 @@ function render() {
   }
   if (S.phase === "lobby") {
     app.className = "";
-    app.innerHTML = screenLobby();
+    app.innerHTML = screenLobby() + chatWidget();
+    scrollChat();
     return;
   }
   // Tur sonu sahnesi: tam ekran olay akisi
   if (S.phase === "resolve" && ui.turnScene) {
     app.className = "";
-    app.innerHTML = screenTurnScene();
+    app.innerHTML = screenTurnScene() + chatWidget();
+    scrollChat();
     return;
   }
   // Yuvam ana sayfasi ekrani tamamen kaplasin
   app.className = ui.tab === "yuva" && !ui.sub ? "yfill" : "";
-  app.innerHTML = screenGame();
+  app.innerHTML = screenGame() + chatWidget();
+  scrollChat();
   tick();
+}
+
+function scrollChat() {
+  const cl = el("chatlist");
+  if (cl) cl.scrollTop = cl.scrollHeight;
+}
+
+/* Ortak sohbet: ekranin sag altinda, odadaki herkes gorur. */
+function chatWidget() {
+  if (!S) return "";
+  const msgs = S.chat || [];
+  if (!ui.chatOpen) {
+    return `<button class="chatfab" data-act="chat-toggle">💬 Ortak sohbet</button>`;
+  }
+  return `<div class="chatbox">
+    <div class="chathead"><b>💬 Ortak sohbet</b><button class="small ghost" data-act="chat-toggle">✕</button></div>
+    <div class="chatlist" id="chatlist">
+      ${msgs.length === 0 ? `<p class="tiny">Henüz mesaj yok. Herkesin göreceği bir mesaj yaz.</p>` : msgs.map((m) => `<div class="chatline"><b>${esc(m.name)}</b>${m.fromId === S.you.id ? " (sen)" : ""}: ${esc(m.text)}</div>`).join("")}
+    </div>
+    <div class="row" style="gap:4px">
+      <input class="grow" maxlength="300" placeholder="Herkese yaz..." value="${esc(ui.chatText)}" data-model="chatText" />
+      <button class="small primary" data-act="chat-send">Gönder</button>
+    </div>
+  </div>`;
 }
 
 /* Tur sonu sahnesi: "X. tur bitti" ve bu turun olaylari sirayla. */
@@ -984,6 +1013,15 @@ document.addEventListener("input", (e) => {
   if (t.dataset && t.dataset.model) ui[t.dataset.model] = t.value;
 });
 
+document.addEventListener("keydown", (e) => {
+  const t = e.target;
+  if (e.key === "Enter" && t && t.dataset && t.dataset.model === "chatText") {
+    e.preventDefault();
+    const btn = document.querySelector('[data-act="chat-send"]');
+    if (btn) btn.click();
+  }
+});
+
 document.addEventListener("click", (e) => {
   const btn = e.target.closest("[data-act]");
   if (!btn) return;
@@ -1127,6 +1165,18 @@ document.addEventListener("click", (e) => {
       ui.modal = { kind: btn.dataset.kind, targetId: btn.dataset.id };
       ui.raidTools = btn.dataset.kind === "raid" ? defaultRaidPick() : [];
       ensureMarket();
+      render();
+      break;
+    }
+    case "chat-toggle":
+      ui.chatOpen = !ui.chatOpen;
+      render();
+      break;
+    case "chat-send": {
+      const text = (ui.chatText || "").trim();
+      if (!text) return toast("Bir mesaj yaz.", true);
+      send({ type: "chat", text });
+      ui.chatText = "";
       render();
       break;
     }
